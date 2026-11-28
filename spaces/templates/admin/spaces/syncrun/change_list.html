@@ -1,0 +1,17 @@
+{% extends "admin/change_list.html" %}
+{% comment %}
+The sync-run list with a "Refresh now" button for superusers. It is a POST form with a
+CSRF token, so another website cannot start a sync by sending someone a link.
+{% endcomment %}
+
+{% block object-tools-items %}
+    {% if can_refresh %}
+    <li>
+        <form method="post" action="{% url 'admin:spaces_syncrun_refresh' %}">
+            {% csrf_token %}
+            <button type="submit" class="button" style="padding: 6px 12px; cursor: pointer;">Refresh now from the live APIs</button>
+        </form>
+    </li>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

@@ -7,12 +7,13 @@ from django.contrib.gis.geos import GEOSGeometry, MultiPolygon
 from django.core.management.base import CommandError
 from django.db import connection
 
-from spaces.importers.common import SnapshotImportCommand, load_identities, read_json
+from spaces.importers.common import SourceImportCommand, load_identities, parse_json
+from spaces.importers.live import fetch_wfs
 from spaces.models import AdministrativeArea
 
 
-class Command(SnapshotImportCommand):
-    help = "Import DCC polygons, transforming the explicit source CRS into EPSG:4326."
+class Command(SourceImportCommand):
+    help = "Import DCC polygons (live from WFS, or --snapshot), transforming the explicit source CRS into EPSG:4326."
     dataset = "dcc-administrative-areas"
     model = AdministrativeArea
     source_kind = "official"
@@ -24,8 +25,11 @@ class Command(SnapshotImportCommand):
             help="Explicitly repair invalid polygons with PostGIS ST_MakeValid and record provenance.",
         )
 
-    def load_records(self, path):
-        document = read_json(path)
+    def fetch_live(self, live):
+        return fetch_wfs(live)
+
+    def load_records(self, content):
+        document = parse_json(content, "boundary GeoJSON")
         if not isinstance(document, dict) or document.get("type") != "FeatureCollection":
             raise CommandError("Expected a GeoJSON FeatureCollection.")
         if not isinstance(document.get("features"), list):

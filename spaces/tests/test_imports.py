@@ -44,9 +44,10 @@ class ImportTests(TestCase):
         self.manifest_path.write_text(json.dumps(self.entries), encoding="utf-8")
 
     def run_import(self, name, **options):
+        # Always the fixture files. The live API mode is tested with mocked responses in test_sync.py.
         output, errors = StringIO(), StringIO()
         call_command(
-            name, manifest=str(self.manifest_path), stdout=output, stderr=errors, **options,
+            name, manifest=str(self.manifest_path), snapshot=True, stdout=output, stderr=errors, **options,
         )
         return output.getvalue(), errors.getvalue()
 

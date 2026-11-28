@@ -47,7 +47,21 @@ erDiagram
         timestamptz imported_at
     }
     AdministrativeArea ||..o{ StudySpace : "contains (spatial, ST_CoveredBy; no foreign key)"
+    SyncRun {
+        bigint id PK
+        varchar dataset "dcc-libraries, osm-cafes or dcc-administrative-areas"
+        varchar mode "live or snapshot"
+        varchar status "running, succeeded or failed"
+        timestamptz started_at
+        timestamptz finished_at "nullable while running"
+        varchar source_url
+        varchar content_sha256 "of the downloaded data"
+        jsonb counts "read, created, updated, unchanged, ..."
+        text error
+    }
 ```
+
+`SyncRun` has no foreign keys. It is a log of imports, one row per dataset per run, written by the import commands and shown read-only in the admin. An index on `(dataset, status, finished_at)` serves the sync-status endpoint's "latest successful run" queries.
 
 ### Models
 
@@ -86,7 +100,7 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 | `source_id` | The record's stable identifier within that dataset, for example `way/970119309` or `ballyfermot-library`; a random UUID for manual records |
 | `source_kind` | `official`, `osm`, `manual` or `demo` |
 | `source_url`, `source_licence` | Where the record came from and its licence, kept for attribution |
-| `source_retrieved_at` | When the source snapshot was downloaded |
+| `source_retrieved_at` | When the record's current values were downloaded. A sync that finds no change leaves it as it is, and the time of the latest check is in `SyncRun` |
 | `source_srid` | The coordinate system of the original data (4326, or 2157 for the area boundaries) |
 | `source_attributes` | The original source record, unchanged (CSV columns or OSM tags), plus any geometry-repair record |
 | `imported_at` | When an import last created or changed the row |
@@ -155,7 +169,7 @@ The same distance annotation is used to filter, order and report, so a returned 
 
 ## Data import
 
-Three management commands load the committed snapshots in `data/raw/` (sources and licences in [data-sources.md](data-sources.md)):
+Three management commands load the data, from the live source APIs by default or from the committed snapshots in `data/raw/` with `--snapshot` (sources and licences in [data-sources.md](data-sources.md)). `sync_sources` runs them in order and records one `SyncRun` per dataset. The counts below are for the snapshots:
 
 ```text
 import_administrative_areas --repair-invalid   5 areas      (must run first)
@@ -165,12 +179,12 @@ import_cafes                                   633 cafés
 
 Each command:
 
-1. Reads `data/source-manifest.json` and verifies the snapshot's **SHA-256 checksum** before reading any record.
+1. Reads `data/source-manifest.json`. With `--snapshot` it verifies the file's **SHA-256 checksum** before reading any record. In live mode it downloads the data, and the SHA-256 of what was downloaded is stored in the `SyncRun`.
 2. Parses each record, builds the geometry, and validates it with the model's own `full_clean()`. Invalid records are reported and skipped; malformed files fail before any write.
 3. For libraries and cafés, keeps only points covered by an imported area; these are reported as `outside`. Location imports refuse to run until all five areas exist.
 4. **Upserts** on `(source_dataset, source_id)`. New records are created, changed records updated, identical records left untouched. Facility values are skipped for records whose facilities are locked.
 5. Runs the whole file in one transaction. `--dry-run` rolls everything back; conflicting duplicate IDs abort the import.
-6. Never deletes a record because it is missing from a newer snapshot.
+6. Never deletes a record because it is missing from a newer download, so a failed or partial download can never remove data.
 
 Running the same import twice reports every record as `unchanged`, which was verified on a clean installation (see [deployment.md](deployment.md#clean-installation-verification)). Library records have no stable ID in the source CSV, so `data/library-identities.json` assigns fixed IDs with reviewed name aliases.
 

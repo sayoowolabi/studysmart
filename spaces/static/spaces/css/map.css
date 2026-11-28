@@ -615,6 +615,13 @@ body.app {
     margin: 0.15rem 0;
 }
 
+/* "Study spaces updated 3 hours ago" under the legend. */
+.legend-note {
+    margin: 0.25rem 0 0;
+    color: var(--ss-text-muted);
+    font-size: 0.75rem;
+}
+
 @media (max-width: 575.98px) {
     .map-legend { bottom: 2.75rem; } /* The attribution wraps onto two lines on narrow screens. */
 }

@@ -33,8 +33,9 @@ Authentication uses Django sessions: log in at `/admin/`, then use the browsable
 | GET | [`/api/areas/`](#get-apiareas) | Administrative-area boundaries (GeoJSON) |
 | GET | [`/api/areas/coverage/`](#get-apiareascoverage) | Libraries and cafés per area |
 | GET | [`/api/areas/intersecting/`](#get-apiareasintersecting) | The area containing a point and the areas within a radius of it |
+| GET | [`/api/sync-status/`](#get-apisync-status) | When the data was last synced from the live source APIs |
 
-`PUT` is not offered (405); use `PATCH`. The area endpoints are read-only.
+`PUT` is not offered (405); use `PATCH`. The area and sync-status endpoints are read-only.
 
 ## Pagination and rate limits
 
@@ -307,6 +308,27 @@ PostGIS builds the circle with `ST_Buffer` on the point cast to `geography`, so 
 - A point exactly on a shared boundary is covered by both areas; `containing_area` is the first by name.
 - PostGIS approximates the circle with a polygon, so its edge can fall up to about 0.5% short of the radius.
 - Study-space filters do not apply, and the response says nothing about study spaces: an area can be reached even if no study space there is within the radius.
+
+### GET /api/sync-status/
+
+When each dataset was last synced from its live API. The map uses `data_refreshed_at` for the "Study spaces updated … ago" line under the legend.
+
+```json
+{
+  "data_refreshed_at": "2026-11-28T21:56:39.403377Z",
+  "sync_in_progress": false,
+  "datasets": [
+    {"dataset": "dcc-administrative-areas", "last_live_sync": null, "latest_run_status": null},
+    {"dataset": "dcc-libraries", "last_live_sync": "2026-11-28T21:56:39.403377Z", "latest_run_status": "succeeded"},
+    {"dataset": "osm-cafes", "last_live_sync": "2026-11-28T21:57:59.145129Z", "latest_run_status": "succeeded"}
+  ]
+}
+```
+
+- `data_refreshed_at` is the **older** of the libraries' and cafés' latest successful live syncs, so it never claims the study spaces are fresher than their oldest part. It is `null` until both have been synced live at least once. Imports from the committed snapshots do not count as a refresh.
+- Area boundaries are synced only when asked, so they do not affect `data_refreshed_at`.
+- `latest_run_status` is the most recent run of that dataset, which may be `failed` while `last_live_sync` still shows the last success. The error itself is shown only in the admin.
+- `sync_in_progress` is `true` while a sync started in the last 30 minutes is still running.
 
 ---
 

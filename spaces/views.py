@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import pwa
+from .sync import sync_status
 from .models import FACILITY_FIELDS, StudySpace
 from .pagination import StudySpacePagination
 from .serializers import (
@@ -239,3 +240,12 @@ class AreaBoundaryView(APIView):
 
     def get(self, request):
         return Response(area_boundaries())
+
+
+class SyncStatusView(APIView):
+    """GET /api/sync-status/ returns when the data was last refreshed from the live source APIs."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        return Response(sync_status())

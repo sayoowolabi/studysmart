@@ -180,7 +180,8 @@
                  data-nearest-url="{% url 'spaces:studyspace-nearest' %}"
                  data-areas-url="{% url 'spaces:area-list' %}"
                  data-coverage-url="{% url 'spaces:area-coverage' %}"
-                 data-intersecting-url="{% url 'spaces:area-intersecting' %}"></div>
+                 data-intersecting-url="{% url 'spaces:area-intersecting' %}"
+                 data-sync-status-url="{% url 'spaces:sync-status' %}"></div>
 
             <!-- Visual loading and error messages from status.js. This is not a live region because the results
                  summary announces search progress, and map warnings are announced one by one as alerts. -->
@@ -200,6 +201,8 @@
                     <li><span class="space-marker space-marker--cafe" aria-hidden="true">C</span>
                         Café <span id="cafe-count" class="text-body-secondary"></span></li>
                 </ul>
+                <!-- Filled in by freshness.js once the study spaces have been synced from the live APIs. -->
+                <p id="data-freshness" class="legend-note" hidden></p>
             </section>
         </div>
     </main>

@@ -1,27 +1,34 @@
 # AI assistance (Claude): added the Overpass response checks and the conversion of named OSM cafés into StudySpace records.
 from django.core.management.base import CommandError
 
-from spaces.importers.common import SnapshotImportCommand, read_json, source_point
+from spaces.importers.common import SourceImportCommand, parse_json, source_point
+from spaces.importers.live import fetch_overpass
 from spaces.importers.osm import parse_facilities
 from spaces.models import StudySpace
 
 
-class Command(SnapshotImportCommand):
-    help = "Import all usable OSM cafe records in DCC, including unknown-seat cafes."
+class Command(SourceImportCommand):
+    help = "Import all usable OSM cafe records in DCC (live from Overpass, or --snapshot), including unknown-seat cafes."
     dataset = "osm-cafes"
     model = StudySpace
     source_kind = "osm"
     uses_study_area = True
 
-    def load_records(self, path):
+    def fetch_live(self, live):
+        return fetch_overpass(live, self.entry["query"])
+
+    def load_records(self, content):
         if self.entry["source_srid"] != 4326:
             raise CommandError("OSM coordinates must be EPSG:4326.")
-        document = read_json(path)
+        document = parse_json(content, "Overpass")
         if not isinstance(document, dict) or not isinstance(document.get("elements"), list):
             raise CommandError("Expected an Overpass JSON document with an elements list.")
         if document.get("remark"):
             raise CommandError("Overpass reported an incomplete/error response; refusing partial import.")
-        self.osm_base_timestamp = document.get("osm3s", {}).get("timestamp_osm_base")
+        # How current the OpenStreetMap copy was. It is the same for every café in the answer,
+        # so it is reported once here rather than stored in each record, where it would make
+        # every café look changed on every sync.
+        self.stdout.write(f"OpenStreetMap data as of {document.get('osm3s', {}).get('timestamp_osm_base', 'unknown')}")
         return document["elements"]
 
     def parse_record(self, row):
@@ -52,9 +59,6 @@ class Command(SnapshotImportCommand):
             "location_method": "source_point" if element_type == "node" else "osm_center",
             "address": ", ".join(part for part in address_parts if part),
             "description": tags.get("description", ""),
-            "source_attributes": {
-                "tags": tags, "osm_type": element_type, "osm_id": element_id,
-                "osm_base_timestamp": self.osm_base_timestamp,
-            },
+            "source_attributes": {"tags": tags, "osm_type": element_type, "osm_id": element_id},
             **facilities,
         }, issues

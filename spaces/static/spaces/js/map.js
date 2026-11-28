@@ -5,8 +5,10 @@
  *   search.js   runs the search panel (location, radius, filters and results)
  *   areas.js    shows the boundary overlay and the counts per area
  *   status.js   shows loading, empty and error messages over the map
+ *   freshness.js shows when the data was last synced from the live sources
  */
 import {loadAreaBoundaries, loadAreaStatistics} from "./areas.js";
+import {showDataFreshness} from "./freshness.js";
 import {createSpaceLayers} from "./markers.js";
 import {initSearch} from "./search.js";
 import {showWarning} from "./status.js";
@@ -38,6 +40,7 @@ function start() {
     initSearch(map, createSpaceLayers(map), urls);
     loadAreaBoundaries(map, urls.areasUrl);
     loadAreaStatistics(urls.coverageUrl);
+    showDataFreshness(urls.syncStatusUrl);
 }
 
 start();

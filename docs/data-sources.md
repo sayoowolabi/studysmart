@@ -21,11 +21,34 @@ The DCC library description says last reviewed July 2021; the CSV resource was p
 
 No venue facilities have been independently surveyed by this implementation. A true value means explicit supporting source information, not a guarantee that the facility is currently available.
 
+## Live sync
+
+`python manage.py sync_sources` fetches each dataset from its live API and imports it through the same checks and upsert as the snapshots. It runs nightly by cron on the server and from the admin's *Refresh now* button (superusers only). The settings for each source are in the `live` part of its entry in `data/source-manifest.json`.
+
+| Dataset | Live API | Details |
+| --- | --- | --- |
+| Libraries | Smart Dublin **CKAN Action API** (`package_show?id=dublin-city-libraries`) | CKAN lists the dataset's files. The one CSV file is downloaded. The CSV keeps addresses, Eircodes and full-precision coordinates, which the WFS and DataStore versions of this dataset leave out |
+| Administrative areas | Smart Dublin **OGC WFS** (`GetFeature`, layer `sd:DCC_5CommitteeAreas_2019_2157`, GeoJSON output) | The same five polygons as the file, in EPSG:2157 with Z values. GDAL and PostGIS transform them to EPSG:4326, as for the snapshot. Synced only with `sync_sources --only areas`, or when the database has no areas yet |
+| Cafés | **Overpass API** at `overpass-api.de`, with `overpass.atownsend.org.uk` as a fallback | The same query as the snapshot (below). An answer with a `remark` is incomplete, so the next server is tried and a partial answer is never imported |
+
+Safeguards:
+
+- Before downloading a Smart Dublin dataset, its CKAN record must still list a "Creative Commons Attribution" licence. If it changes, the sync stops so that the new terms can be reviewed.
+- Downloads use Python's `urllib` with a 120-second timeout and a 50 MB limit, and send a plain `User-Agent` with no personal details. Network errors, 429 and 5xx answers are retried twice (after 2 s and 4 s). Other errors are not.
+- Each dataset is imported in one transaction, and records missing from a download are never deleted, so a failed or partial sync leaves the stored data as it was.
+- A PostgreSQL advisory lock stops two syncs from running at the same time.
+- Every run is stored as a `SyncRun` with its mode, status, source address, SHA-256 of the downloaded data, counts and any error. `GET /api/sync-status/` reports the latest successful live sync, and the map shows "Study spaces updated … ago".
+- A new download time alone is not a change. A second sync of unchanged data reports every record `unchanged`. The OpenStreetMap database timestamp is printed by the café import, not stored in each record, because it changes every minute.
+
+Checked against the real APIs on 28 November 2026 in an empty database: 5 areas, 24 libraries and 629 cafés were created, and a second run reported all of them unchanged. The café sync took about 55 to 85 seconds, nearly all of it waiting for Overpass.
+
+Library and area names must match the reviewed identity maps (`data/library-identities.json`, `data/area-identities.json`). A new name is rejected with a warning until a person adds it, so a renamed library never becomes a duplicate record by accident.
+
 ## Snapshot manifest and acquisition
 
 `data/source-manifest.json` records file paths, source URLs, exact downloaded-file SHA-256 hashes, retrieval timestamps with timezone, licences and source EPSG codes. Café metadata also records the query and OSM database timestamp.
 
-The snapshots in `data/raw/` are committed alongside the manifest and identity maps, so a fresh clone reproduces the recorded import exactly. A newly downloaded Overpass response would not match the recorded checksum. Committing the files also keeps an exact copy of the data behind the reported import counts. `.gitattributes` marks `data/raw/**` as `-text`, so Git never converts line endings and the SHA-256 checksums match on Windows and Linux. The snapshots stay excluded from the Docker image; Compose's source bind mount makes them available to the import commands. Redistribution is permitted under the sources' licences with the attribution given below and in the manifest. Synthetic test fixtures are separate and deliberately named fictional places; they are never loaded into the application database.
+The snapshots in `data/raw/` are committed alongside the manifest and identity maps, so a fresh clone reproduces the recorded import exactly with `--snapshot`. Tests and CI always use them. A newly downloaded Overpass response would not match the recorded checksum. Committing the files also keeps an exact copy of the data behind the reported import counts. `.gitattributes` marks `data/raw/**` as `-text`, so Git never converts line endings and the SHA-256 checksums match on Windows and Linux. The snapshots stay excluded from the Docker image; Compose's source bind mount makes them available to the import commands. Redistribution is permitted under the sources' licences with the attribution given below and in the manifest. Synthetic test fixtures are separate and deliberately named fictional places; they are never loaded into the application database.
 
 To refresh a snapshot from its source, download the files named in the manifest. In PowerShell:
 
@@ -48,7 +71,7 @@ nwr["amenity"="cafe"](53.2,-6.5,53.5,-5.9);
 out center;
 ```
 
-Overpass is a public service: cache downloads, respect the chosen instance's usage policy, and back off after errors. Several endpoints returned capacity errors or timed out during development; the regional instance returned the saved snapshot. There are no network calls in the import commands or tests.
+Overpass is a public service: respect each instance's usage policy and back off after errors. Several endpoints returned capacity errors or timed out during development, which is why the live sync retries and falls back to a second server and runs at most nightly. Tests never make network calls: they use the snapshots, or faked API answers for the live code.
 
 A newly downloaded live snapshot can differ from the recorded hash. Review the new file, then update its manifest hash, actual retrieval time, source URL/query and source CRS as appropriate; do not disable checksum validation. Do not overwrite an existing snapshot before retaining the file required to reproduce a previous import. Overpass errors expressed through a JSON `remark` are rejected, even when some elements are present.
 
@@ -124,13 +147,12 @@ The full café queryset still includes false/unknown seating. Outdoor seating do
 
 ```powershell
 docker compose exec web /usr/local/bin/python manage.py migrate
-docker compose exec web /usr/local/bin/python manage.py import_administrative_areas --repair-invalid --dry-run
-docker compose exec web /usr/local/bin/python manage.py import_administrative_areas --repair-invalid
-docker compose exec web /usr/local/bin/python manage.py import_libraries
-docker compose exec web /usr/local/bin/python manage.py import_cafes
+docker compose exec web /usr/local/bin/python manage.py sync_sources               # live APIs
+docker compose exec web /usr/local/bin/python manage.py sync_sources --snapshot    # committed files
+docker compose exec web /usr/local/bin/python manage.py import_administrative_areas --snapshot --repair-invalid --dry-run
 ```
 
-Repeat the last three commands to verify unchanged counts. All commands accept `--manifest PATH` and `--dry-run`. Paths inside a manifest resolve relative to that manifest's directory. Each command reports read/created/updated/unchanged/duplicate/outside/rejected/warning counts.
+Repeat a sync to verify unchanged counts. The import commands accept `--snapshot`, `--manifest PATH` and `--dry-run`, and `sync_sources` accepts `--only areas libraries cafes`, `--snapshot` and `--manifest`. Paths inside a manifest resolve relative to that manifest's directory. Each command reports read/created/updated/unchanged/duplicate/outside/rejected/warning counts.
 
 Malformed files/metadata fail before writes. Invalid individual records are reported and skipped. Conflicting duplicate identities abort the transaction; `--dry-run` rolls back all writes. Ordinary upserts validate records before saving. Repeat imports of the same file do not update `imported_at`; changed source-owned fields and provenance do.
 
@@ -142,6 +164,6 @@ This is intentionally a group-level lock, not a per-field history system. Source
 
 ## Testing
 
-Import and facility-mapping tests use temporary manifests and synthetic fixtures with a separate PostGIS test database, and make no network calls. They cover repeat and changed imports, source removals, manual protection, malformed inputs, non-finite and swapped coordinates, CRS transformation, Z removal and explicit geometry repair. See [testing.md](testing.md) for the full test suite and verified results.
+Import and facility-mapping tests use temporary manifests and synthetic fixtures with a separate PostGIS test database, and make no network calls. The live sync tests ([test_sync.py](../spaces/tests/test_sync.py)) replace the network with faked API answers, and the download code refuses to run during tests unless it is faked. They cover repeat and changed imports, source removals, manual protection, malformed inputs, non-finite and swapped coordinates, CRS transformation, Z removal and explicit geometry repair. See [testing.md](testing.md) for the full test suite and verified results.
 
 (This document was made with assistance from OpenAI Codex)

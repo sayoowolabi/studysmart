@@ -3,5 +3,5 @@
 data/raw/** -text
 
 # Self-hosted Leaflet and Bootstrap must stay identical to the published files.
-# Their hashes are in docs/decisions.md, so line endings are never converted here either.
+# Their sources and hashes are in vendor/SOURCES.md, so line endings are never converted here either.
 spaces/static/spaces/vendor/** -text
