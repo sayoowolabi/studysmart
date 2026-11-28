@@ -51,14 +51,15 @@ jobs:
         run: docker compose run --rm -T web /usr/local/bin/python manage.py test spaces --shuffle --verbosity 2
 
       # Browser tests need the running site with the committed source snapshots imported.
+      # --snapshot reads the committed files, so CI never depends on the live source APIs.
       # They run through Nginx and Gunicorn with DEBUG off, as the site is normally served.
       - name: Start Nginx and Gunicorn and import the source snapshots
         run: |
           docker compose up --detach web nginx
           docker compose exec -T web /usr/local/bin/python manage.py migrate --noinput
-          docker compose exec -T web /usr/local/bin/python manage.py import_administrative_areas --repair-invalid
-          docker compose exec -T web /usr/local/bin/python manage.py import_libraries
-          docker compose exec -T web /usr/local/bin/python manage.py import_cafes
+          docker compose exec -T web /usr/local/bin/python manage.py import_administrative_areas --snapshot --repair-invalid
+          docker compose exec -T web /usr/local/bin/python manage.py import_libraries --snapshot
+          docker compose exec -T web /usr/local/bin/python manage.py import_cafes --snapshot
 
       - name: Wait for the site through Nginx
         run: curl --silent --show-error --fail --retry 30 --retry-delay 2 --retry-all-errors --output /dev/null http://localhost:8000/

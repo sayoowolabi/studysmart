@@ -1,5 +1,5 @@
 # AI assistance: parts of this file were written with Claude.
-"""Shared snapshot checks, and insert-or-update by source key inside a transaction."""
+"""Shared import steps: live or snapshot source, checks, and insert-or-update by source key in a transaction."""
 import hashlib
 import json
 from collections import Counter
@@ -13,7 +13,9 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from spaces.models import AdministrativeArea, FACILITY_FIELDS
+from spaces.models import AdministrativeArea, FACILITY_FIELDS, SyncRun
+
+from .http import FetchError
 
 
 def read_json(path):
@@ -21,6 +23,14 @@ def read_json(path):
         return json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeError, ValueError) as exc:
         raise CommandError(f"Cannot read JSON file {path}: {exc}") from exc
+
+
+def parse_json(content, label):
+    """Downloaded or snapshot bytes as JSON. utf-8-sig also accepts a file that starts with a BOM."""
+    try:
+        return json.loads(content.decode("utf-8-sig"))
+    except (UnicodeError, ValueError) as exc:
+        raise CommandError(f"Cannot read the {label} data as JSON: {exc}") from exc
 
 
 def load_identities(path):
@@ -50,7 +60,13 @@ def source_point(longitude, latitude):
     return Point(float(longitude), float(latitude), srid=4326)
 
 
-class SnapshotImportCommand(BaseCommand):
+class SourceImportCommand(BaseCommand):
+    """
+    Shared steps of the three import commands. The data comes from the live API by default,
+    or from the committed file in data/raw/ with --snapshot. Either way it goes through the
+    same checks and the same insert-or-update code, and each run is recorded as a SyncRun.
+    Each command supplies load_records(content), parse_record(row) and fetch_live(live).
+    """
     dataset = None
     model = None
     source_kind = None
@@ -58,45 +74,91 @@ class SnapshotImportCommand(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--manifest", default="data/source-manifest.json")
+        parser.add_argument(
+            "--snapshot", action="store_true",
+            help="Read the committed file in data/raw/ instead of the live API (used by tests and CI).",
+        )
         parser.add_argument("--dry-run", action="store_true", help="Validate and roll back all writes.")
 
-    def load_snapshot(self, manifest_path):
+    def read_manifest(self, manifest_path):
         manifest_path = Path(manifest_path)
-        manifest = read_json(manifest_path)
+        self.manifest = read_json(manifest_path)
+        self.manifest_directory = manifest_path.parent
         try:
-            entry = manifest[self.dataset]
-            path = manifest_path.parent / entry["file"]
+            self.entry = self.manifest[self.dataset]
+            if not isinstance(self.entry["licence"], str) or not self.entry["licence"].strip():
+                raise ValueError("Missing licence.")
+            if type(self.entry["source_srid"]) is not int or self.entry["source_srid"] <= 0:
+                raise ValueError("source_srid must be an explicit positive EPSG code.")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CommandError(f"Invalid {self.dataset} manifest entry: {exc}") from exc
+
+    def metadata(self, source_url, retrieved_at):
+        return {
+            "source_kind": self.source_kind,
+            "source_url": source_url,
+            "source_licence": self.entry["licence"],
+            "source_retrieved_at": retrieved_at,
+            "source_srid": self.entry["source_srid"],
+        }
+
+    def load_snapshot(self):
+        """The committed file, after checking it is exactly the file the manifest describes."""
+        entry = self.entry
+        try:
+            content = (self.manifest_directory / entry["file"]).read_bytes()
             retrieved = parse_datetime(entry["retrieved_at"])
             expected_hash = entry["sha256"]
             if not retrieved or not timezone.is_aware(retrieved):
                 raise ValueError("retrieved_at must be an ISO timestamp with a timezone.")
             if not isinstance(expected_hash, str) or len(expected_hash) != 64:
                 raise ValueError("sha256 must contain 64 hexadecimal characters.")
-            if hashlib.sha256(path.read_bytes()).hexdigest() != expected_hash.lower():
+            if hashlib.sha256(content).hexdigest() != expected_hash.lower():
                 raise ValueError("Snapshot checksum does not match the manifest.")
-            for field in ("source_url", "licence"):
-                if not isinstance(entry[field], str) or not entry[field].strip():
-                    raise ValueError(f"Missing {field}.")
-            if type(entry["source_srid"]) is not int or entry["source_srid"] <= 0:
-                raise ValueError("source_srid must be an explicit positive EPSG code.")
+            if not isinstance(entry["source_url"], str) or not entry["source_url"].strip():
+                raise ValueError("Missing source_url.")
         except (KeyError, TypeError, ValueError, OSError) as exc:
             raise CommandError(f"Invalid {self.dataset} manifest entry: {exc}") from exc
-        metadata = {
-            "source_kind": self.source_kind,
-            "source_url": entry["source_url"],
-            "source_licence": entry["licence"],
-            "source_retrieved_at": retrieved,
-            "source_srid": entry["source_srid"],
-        }
-        self.entry = entry
-        self.manifest = manifest
-        self.manifest_directory = manifest_path.parent
-        return path, metadata
+        return content, self.metadata(entry["source_url"], retrieved)
+
+    def load_live(self):
+        """A fresh download from the source API. Each record keeps the time it was fetched."""
+        if not isinstance(self.entry.get("live"), dict):
+            raise CommandError(f"The manifest has no live API settings for {self.dataset}. Use --snapshot.")
+        download = self.fetch_live(self.entry["live"])
+        return download.content, self.metadata(download.url, download.retrieved_at)
 
     def handle(self, *args, **options):
         self.options = options
-        path, metadata = self.load_snapshot(options["manifest"])
-        records = self.load_records(path)
+        self.read_manifest(options["manifest"])
+        mode = SyncRun.Mode.SNAPSHOT if options["snapshot"] else SyncRun.Mode.LIVE
+        # Dry runs change nothing, so they are not recorded.
+        run = None if options["dry_run"] else SyncRun.objects.create(dataset=self.dataset, mode=mode)
+        try:
+            content, metadata = self.load_snapshot() if options["snapshot"] else self.load_live()
+            if run:
+                run.source_url = metadata["source_url"]
+                run.content_sha256 = hashlib.sha256(content).hexdigest()
+            counts = self.import_records(content, metadata)
+        except Exception as exc:
+            if run:
+                run.status = SyncRun.Status.FAILED
+                run.error = str(exc)
+                run.finished_at = timezone.now()
+                run.save()
+            if isinstance(exc, FetchError):
+                raise CommandError(str(exc)) from exc
+            raise
+        if run:
+            run.status = SyncRun.Status.SUCCEEDED
+            run.counts = dict(counts)
+            run.finished_at = timezone.now()
+            run.save()
+
+    def import_records(self, content, metadata):
+        """Checks every record and inserts or updates it, all in one transaction. Returns the counts."""
+        options = self.options
+        records = self.load_records(content)
         if self.uses_study_area:
             try:
                 area_entry = self.manifest["dcc-administrative-areas"]
@@ -162,8 +224,12 @@ class SnapshotImportCommand(BaseCommand):
                 else:
                     if getattr(existing, "facility_import_locked", False):
                         defaults = {k: v for k, v in defaults.items() if k not in FACILITY_FIELDS}
-                    changes = {k: v for k, v in defaults.items() if getattr(existing, k) != v}
+                    # A new fetch time alone is not a change, otherwise every live sync would
+                    # update every record. It is saved together with any real change.
+                    changes = {k: v for k, v in defaults.items()
+                               if k != "source_retrieved_at" and getattr(existing, k) != v}
                     if changes:
+                        changes["source_retrieved_at"] = defaults["source_retrieved_at"]
                         for field, value in changes.items():
                             setattr(existing, field, value)
                         existing.imported_at = timezone.now()
@@ -179,6 +245,7 @@ class SnapshotImportCommand(BaseCommand):
             ("read", "created", "updated", "unchanged", "duplicate", "outside", "rejected", "warnings")
         ))
         self.report_duplicates()
+        return counts
 
     def report_duplicates(self):
         # The same name can belong to different branches, so report it instead of merging automatically.

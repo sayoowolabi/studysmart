@@ -2,6 +2,7 @@ import uuid
 
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from .validators import validate_boundary, validate_point
 
@@ -115,3 +116,38 @@ class AdministrativeArea(SourceRecord):
                 fields=["source_dataset", "source_id"], name="unique_administrative_area_source",
             ),
         ]
+
+
+class SyncRun(models.Model):
+    """
+    One import of one dataset, from its live API or from the committed snapshot.
+    It is saved before the import starts and updated when it ends, outside the import's
+    transaction, so a failed sync is still recorded even though its data changes are undone.
+    """
+    class Mode(models.TextChoices):
+        LIVE = "live", "Live API"
+        SNAPSHOT = "snapshot", "Committed snapshot"
+
+    class Status(models.TextChoices):
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    dataset = models.CharField(max_length=100)
+    mode = models.CharField(max_length=10, choices=Mode)
+    status = models.CharField(max_length=10, choices=Status, default=Status.RUNNING)
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    source_url = models.URLField(max_length=2048, blank=True)
+    # SHA-256 of the downloaded data, so a run can be matched to exactly what the source sent.
+    content_sha256 = models.CharField(max_length=64, blank=True)
+    # read, created, updated, unchanged, duplicate, outside, rejected and warnings.
+    counts = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        indexes = [models.Index(fields=["dataset", "status", "-finished_at"], name="syncrun_latest_idx")]
+
+    def __str__(self):
+        return f"{self.dataset} ({self.mode}) {self.status} at {self.started_at:%Y-%m-%d %H:%M}"

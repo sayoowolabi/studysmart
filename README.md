@@ -36,7 +36,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - Popups with address, distance and indoor seating, outdoor seating and Wi-Fi as Yes / No / **Unknown**, plus source and licence. Libraries show no facility list, because the library dataset records none.
 - Optional administrative-area boundary overlay and a table of **library and café counts per area**.
 - An **About** page (linked from the header) explaining who StudySmart is for, how to use it and where its data comes from.
-- **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page. See [docs/decisions.md](docs/decisions.md#23-progressive-web-app-shell-27-november-2026).
+- **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
 - Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
 
 **Spatial operations (PostGIS, via GeoDjango)**
@@ -48,7 +48,8 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 
 - REST API with public read access and permission-controlled create, update and delete.
 - Django admin with map widgets. Administrators can correct facilities with evidence notes; corrections are protected from later imports.
-- Repeatable, idempotent imports from source snapshots committed to the repository.
+- **Live data**: `sync_sources` fetches libraries (Smart Dublin CKAN API), area boundaries (Smart Dublin WFS) and cafés (OpenStreetMap Overpass API) into PostGIS through the same checks as before. It runs nightly by cron and on demand from the admin's *Refresh now* button. Each sync is recorded, a failed sync never removes stored data, and the map shows when the study spaces were last refreshed.
+- Repeatable, idempotent imports. The source snapshots committed to the repository are kept for tests, CI and offline use (`--snapshot`).
 
 **Data honesty**
 
@@ -72,7 +73,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 | Deployment | Docker Compose: Nginx, Django, PostGIS and pgAdmin 4 services on a private network with named volumes |
 | Quality | Django test runner against PostGIS, browser tests (Node 22 and headless Chrome/Edge, no npm packages), GitHub Actions |
 
-Exact dependency versions are pinned in [requirements.txt](requirements.txt), [docker-compose.yml](docker-compose.yml), [Dockerfile](Dockerfile) and the self-hosted Leaflet and Bootstrap files in `spaces/static/spaces/vendor/` (identical to the published files; their hashes are recorded in [docs/decisions.md](docs/decisions.md)).
+Exact dependency versions are pinned in [requirements.txt](requirements.txt), [docker-compose.yml](docker-compose.yml), [Dockerfile](Dockerfile) and the self-hosted Leaflet and Bootstrap files in `spaces/static/spaces/vendor/` (identical to the published files, with their sources and hashes in [SOURCES.md](spaces/static/spaces/vendor/SOURCES.md)).
 
 ## Architecture
 
@@ -156,15 +157,21 @@ Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind
 
    The database health check makes the other services wait until PostgreSQL is ready. The first build takes a few minutes. Each time `web` starts it runs `collectstatic`, then Gunicorn; the site can take a few seconds to answer after a start.
 
-3. **Import the data** (areas first; locations are checked against them)
+3. **Load the data** from the live source APIs (needs an internet connection; the café download can take a minute)
 
    ```powershell
-   docker compose exec web /usr/local/bin/python manage.py import_administrative_areas --repair-invalid
-   docker compose exec web /usr/local/bin/python manage.py import_libraries
-   docker compose exec web /usr/local/bin/python manage.py import_cafes
+   docker compose exec web /usr/local/bin/python manage.py sync_sources
    ```
 
-   Expected: 5 areas, 24 libraries and 633 cafés created. Running the commands again reports everything `unchanged`. Add `--dry-run` to preview an import without saving.
+   On an empty database this loads the area boundaries first, then the libraries and cafés (on 28 November 2026: 5 areas, 24 libraries and 629 cafés). Running it again reports everything `unchanged` unless a source has changed.
+
+   **Without internet**, or to reproduce the exact recorded data, load the committed snapshots instead (5 areas, 24 libraries and 633 cafés):
+
+   ```powershell
+   docker compose exec web /usr/local/bin/python manage.py sync_sources --snapshot
+   ```
+
+   The three import commands can also run one at a time (`import_administrative_areas --repair-invalid`, `import_libraries`, `import_cafes`), live by default or with `--snapshot`. Add `--dry-run` to preview an import without saving.
 
 4. **Open the application**
 
@@ -215,8 +222,8 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, settings, page) against a separate PostGIS test database | 182 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 58 checks | `node frontend-tests/map-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, settings, page) against a separate PostGIS test database | 217 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 60 checks | `node frontend-tests/map-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
 [GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.
@@ -235,6 +242,7 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 | GET | `/api/areas/` | Administrative-area boundaries as GeoJSON | Public |
 | GET | `/api/areas/coverage/` | Library and café counts per area | Public |
 | GET | `/api/areas/intersecting/?lat=&lng=&radius=` | The area containing a point and the areas a circle around it reaches | Public |
+| GET | `/api/sync-status/` | When the data was last synced from the live source APIs | Public |
 
 Parameters, example requests and responses, validation rules and every error status are documented in **[docs/api.md](docs/api.md)**.
 
@@ -252,16 +260,16 @@ Parameters, example requests and responses, validation rules and every error sta
 | Bootstrap 5.3.3 CSS (self-hosted) | The Bootstrap Authors (`spaces/static/spaces/vendor/bootstrap/LICENSE`) | MIT |
 | App icon | Drawn for StudySmart (`spaces/static/spaces/icons/icon.svg`) | Part of this project |
 
-The exact snapshots used are committed in `data/raw/` with SHA-256 checksums, retrieval times and licences in `data/source-manifest.json`. Source choices, facility-tag mapping, identity handling and data-quality limitations are documented in **[docs/data-sources.md](docs/data-sources.md)**.
+The data is synced from these sources' live APIs (`sync_sources`), and each record keeps its source, licence and retrieval time. The October 2026 snapshots are also committed in `data/raw/`, with SHA-256 checksums, retrieval times, licences and the live API settings in `data/source-manifest.json`. Source choices, facility-tag mapping, identity handling and data-quality limitations are documented in **[docs/data-sources.md](docs/data-sources.md)**.
 
 ## Known limitations and future improvements
 
 **Data**
 
-- Facility data is sparse and source-reported: of 633 cafés, 91 confirm indoor seating, 29 Wi-Fi and 1 power outlets; all library facilities are unknown. Seating values are not live availability.
+- Facility data is sparse and source-reported: in the October snapshot, of 633 cafés, 91 confirm indoor seating, 29 Wi-Fi and 1 power outlets; all library facilities are unknown. Seating values are not live availability.
 - Power outlets and laptop permission are stored and available through the API, but the map page does not show them: almost no source records them, so nearly every record would read "Unknown".
 - Coverage is the Dublin City Council area only. UCD Belfield is outside it, so the app shows a coverage note for that campus.
-- Records reflect the committed snapshots (libraries list reviewed 2021, OpenStreetMap retrieved October 2026), not a live feed. Some café positions are approximate centres of buildings (`location_method = osm_center`).
+- The data is only as current as its sources: the council's library list was last reviewed in 2021, even though it is fetched nightly. Records that disappear from a source are not deleted automatically, so a café that closes stays until an administrator removes it. New library or area names need a reviewed entry in the identity maps in `data/` before they are imported. Some café positions are approximate centres of buildings (`location_method = osm_center`).
 - There is no "quiet environment" information in any source, so there is no such filter.
 
 **Application**
@@ -288,7 +296,8 @@ The exact snapshots used are committed in `data/raw/` with SHA-256 checksums, re
 | Port 8000 or 5050 is in use | Stop the other service, or change the host side of the port mapping. |
 | Network subnet overlaps | Set another private range in `DOCKER_SUBNET`, then `docker compose down` and `docker compose up -d` (data is kept). |
 | Database password change has no effect | `POSTGRES_*` values are only applied when the volume is first created. |
-| Import says areas are missing | Run `import_administrative_areas --repair-invalid` before the library and café imports. |
+| Import says areas are missing | Run `sync_sources` (it loads areas first on an empty database), or `import_administrative_areas --repair-invalid` before the library and café imports. |
+| A live sync fails | See the error in the admin under *Sync runs*. The data already stored is unchanged. Public Overpass servers are often busy, so try again later, or use `--snapshot`. |
 | Logs | `docker compose logs --tail 50 nginx web db pgadmin` (remove secrets before sharing). |
 
 ## Deployment beyond local development

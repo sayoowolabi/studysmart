@@ -4,8 +4,8 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/) | 182 tests | A separate PostGIS test database created and removed by Django |
-| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 58 checks | The running site with the committed data imported, in headless Chrome or Edge |
+| Django tests | [spaces/tests/](../spaces/tests/) | 217 tests | A separate PostGIS test database created and removed by Django |
+| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 60 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
 
@@ -22,7 +22,7 @@ docker compose exec web /usr/local/bin/python manage.py makemigrations --check -
 node frontend-tests/map-ui.test.mjs
 ```
 
-The Django test database is separate from the application database and is deleted afterwards. Import tests use small synthetic fixtures (fictional places) copied to a temporary folder. No test makes a network call.
+The Django test database is separate from the application database and is deleted afterwards. Import tests use small synthetic fixtures (fictional places) copied to a temporary folder, read with `--snapshot`. The live sync tests replace the network with faked API answers. No test makes a network call, and the download code refuses to run during tests unless it is faked.
 
 ## Django tests
 
@@ -35,13 +35,14 @@ The Django test database is separate from the application database and is delete
 | [test_facilities.py](../spaces/tests/test_facilities.py) | 12 | OSM tag mapping: missing tags stay unknown; explicit yes/no; supported seating values; conflicting, conditional and unrecognised values stay unknown; Wi-Fi needs wireless evidence; socket counts and the `bs1363` socket key; Wi-Fi does not imply laptop permission |
 | [test_environment.py](../spaces/tests/test_environment.py) | 41 | PostGIS is available (`PostGIS_Version()`); `DEBUG` defaults to off and accepts only `True`/`False`; `DJANGO_HTTPS` is off by default, accepts only `True`/`False` and, when on, leaves `check --deploy` with no warnings; missing or placeholder secrets and a missing database password stop Django; default allowed hosts are local only; unknown hosts get 400; **security headers** on pages and the API; the map page: API URLs from `{% url %}`, labelled controls, filter values matching API parameters, radius choices within the API limit, result-size choices, self-hosted Leaflet and Bootstrap with their licences and the stylesheet order, OSM attribution, **no module inserting HTML**, one `h1` and one live region, self-hosted font with its licence, café facility filters disabled when no café confirms them; the header link to the About page; the About page's single `h1`, link back to the map, data attribution and choices built from the map page's settings; **production serving**: `collectstatic` gathers the app, admin and API files, without HTTPS `check --deploy` warns only about the HTTPS settings, only Nginx publishes the site, and the Nginx configuration keeps the port for CSRF, sends each security header once and lets only admin pages send their origin to other sites |
 | [test_pwa.py](../spaces/tests/test_pwa.py) | 17 | **Progressive Web App**: the manifest's content type, start URL, standalone display and icons (192, 512 and maskable, each file present); `/sw.js` served from the root as JavaScript with `Cache-Control: no-cache`, its values filled in as JSON, `/api/`, `/admin/` and `/accounts/` never handled and old caches deleted; every app-shell file exists and every map module is cached; the cache version changes when a shell file changes; the offline page; both pages link the manifest and register the service worker; the install button starts hidden and stays hidden in CSS; the About page explains how to install; the header logo is the app icon on every page |
+| [test_sync.py](../spaces/tests/test_sync.py) | 35 | **Live sync**, with every API answer faked so no test reaches the internet: libraries from the CSV that CKAN lists; areas from a WFS `GetFeature` request, and a WFS answer in an unexpected CRS rejected; a second live run reporting every record `unchanged`, including when only the OpenStreetMap timestamp changes; a changed licence, a missing CSV file, an incomplete Overpass answer and an oversized answer rejected **with the stored data kept**; retries for timeouts and 5xx but not 4xx; falling back to the second Overpass server; `SyncRun` records for live and snapshot runs but not dry runs; the download code refusing to run in tests unless faked; `sync_sources` filling an empty database alone, syncing areas only when missing or asked, carrying on after one source fails, and refusing to start while another sync holds the lock; `/api/sync-status/` reporting the oldest of the study-space syncs, ignoring areas and snapshot imports, keeping the last success after a failure, and allowing only GET; the background sync thread; the admin sync-run list being read-only, and *Refresh now* shown only to superusers and needing a POST with a CSRF token |
 | [test_universities.py](../spaces/tests/test_universities.py) | 4 | Campus points are valid, in Dublin and traceable to an OSM element; only UCD has a coverage note; the selector renders each campus's coordinates; campuses are not study spaces |
 
 **Spatial tests run against real PostGIS.** The database engine is fixed to `django.contrib.gis.db.backends.postgis` in settings (there is no SQLite fallback); `test_postgis_is_available` queries `PostGIS_Version()`; and the spatial assertions would fail without PostGIS's distance and containment functions.
 
 ## Browser tests
 
-[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 58 checks cover:
+[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 60 checks cover:
 
 - **Nginx** serving static files with cache headers, each security header sent once, and the admin's referrer policy for map tiles;
 - the all-spaces map, the self-hosted font, one `h1` and one live region;
@@ -57,6 +58,7 @@ The Django test database is separate from the application database and is delete
 - the line naming the areas a search reaches: inside and outside the council area, absent from the nearest view, and a failed request leaving the search working;
 - desktop, tablet (768 px) and phone (390 px) layouts with no sideways scrolling, collapsed filters and the map on the first screen, and a card click scrolling the map into view;
 - **Progressive Web App**: the browser's own installability check (`Page.getInstallabilityErrors`) reports no problems; a hidden install button is not shown; the service worker controls the page; pages and static files are cached but never `/api/` or `/admin/`;
+- the "Study spaces updated … ago" line matching `/api/sync-status/` (hidden when there has been no live sync), and a faked sync 3 hours ago reading "Study spaces updated 3 hours ago";
 - **offline**, with both the page and the service worker switched offline: the map reopens from the cache with the last search's cards and markers and the "Offline: showing results from HH:MM" banner; a page never visited shows the offline page; `/admin/` is not served from the cache; back online, live results return with no banner;
 - no JavaScript errors outside the deliberate failures.
 
@@ -100,7 +102,8 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-11-02 | Fresh clone of `final-touches` (`def6d3f`) merged with `main` (`aa8da23`), following the README in a separate Compose project | 5 areas, 24 libraries and 633 cafés imported; 155 tests passed in random order; 50 of 50 browser checks with map tiles blocked; `check` and `makemigrations --check` clean; `check --deploy` warned only about the HTTPS settings |
 | 2026-11-25 | Branch `feature/api-hardening` (#24), development environment | 164 tests passed in random order; `makemigrations --check`: no changes; 50 of 50 browser checks through Nginx with map tiles blocked |
 | 2026-11-27 | Branch `feature/23-pwa-shell` (#23, first part), development environment | 179 tests passed in random order; `makemigrations --check`: no changes; 50 of 50 browser checks through Nginx (Edge) with Leaflet and Bootstrap self-hosted. Manual offline check in headless Edge: the service worker installed and cached 21 files; with the Nginx container **stopped**, `/` opened from the cache with Leaflet loaded, `/about/` opened from the cache, and a page never visited showed the offline page |
-| 2026-11-28 | Branch `feature/23-pwa-shell` (#23, second part), development environment | 182 tests passed in random order; 58 of 58 browser checks through Nginx (Edge), twice with map tiles blocked and once with real tiles. The browser's installability check reported no errors. Lighthouse 12 no longer has a PWA audit, so this check replaces the "Lighthouse PWA check" planned in the issue (see [decisions.md](decisions.md#23-progressive-web-app-shell-27-november-2026)) |
+| 2026-11-28 | Branch `feature/23-pwa-shell` (#23, second part), development environment | 182 tests passed in random order; 58 of 58 browser checks through Nginx (Edge), twice with map tiles blocked and once with real tiles. The browser's installability check reported no errors. Lighthouse 12 no longer has a PWA audit, so this check replaces the "Lighthouse PWA check" planned in the issue |
+| 2026-11-28 | Branch `feature/26-live-sync` (#26), development environment | 217 tests passed in random order; `check` and `makemigrations --check` clean; 60 of 60 browser checks through Nginx (Edge), three runs in a row, including one straight after restarting `web`. Against the **real** APIs, in a throwaway database that was dropped afterwards: `sync_sources` filled an empty database with 5 areas, 24 libraries and 629 cafés, a second run reported everything `unchanged`, and the admin's background-sync code ran a full sync, refused a second one while it ran and recorded both datasets |
 
 ## What is not automated
 

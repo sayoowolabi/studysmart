@@ -71,6 +71,7 @@ let nextId = 0;
 const pending = new Map();
 const consoleErrors = [];
 const serviceWorkerSessions = new Set(); // DevTools sessions attached to StudySmart's service worker.
+let fakeSyncStatus = null; // When set, intercepted /api/sync-status/ requests get this answer.
 
 // sessionId sends the command to an attached target, such as the service worker, instead of the page.
 function send(method, params = {}, sessionId = undefined) {
@@ -121,8 +122,14 @@ async function connect() {
         } else if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
             consoleErrors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(" ").slice(0, 200));
         } else if (message.method === "Fetch.requestPaused") {
-            // Used by the API-failure check. It answers intercepted requests with HTTP 500.
-            send("Fetch.fulfillRequest", {requestId: message.params.requestId, responseCode: 500, body: btoa("{}")});
+            // Used by the failure checks, which answer intercepted requests with HTTP 500,
+            // and by the freshness check, which answers with a prepared sync status.
+            const {requestId, request} = message.params;
+            const fake = request.url.includes("/api/sync-status/") ? fakeSyncStatus : null;
+            send("Fetch.fulfillRequest", fake
+                ? {requestId, responseCode: 200, responseHeaders: [{name: "Content-Type", value: "application/json"}],
+                    body: btoa(JSON.stringify(fake))}
+                : {requestId, responseCode: 500, body: btoa("{}")});
         } else if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "service_worker") {
             serviceWorkerSessions.add(message.params.sessionId);
         } else if (message.method === "Target.detachedFromTarget") {
@@ -355,9 +362,35 @@ async function run() {
 
     // The browser's own check of the manifest, icons and service worker. This replaces
     // Lighthouse's PWA audit, which Lighthouse removed in version 12.
-    const {installabilityErrors} = await send("Page.getInstallabilityErrors");
+    // Chrome sometimes answers "Unable to fetch errors" while it is still reading the manifest, so ask again.
+    let installabilityErrors = null;
+    for (let attempt = 0; attempt < 10 && !installabilityErrors; attempt++) {
+        try {
+            ({installabilityErrors} = await send("Page.getInstallabilityErrors"));
+        } catch {
+            await sleep(500);
+        }
+    }
+    installabilityErrors ??= [{errorId: "Chrome did not report installability after 10 attempts"}];
     check("the browser reports StudySmart as installable", installabilityErrors.length === 0,
         installabilityErrors.map((error) => error.errorId).join(", "));
+    // The "Study spaces updated …" line follows the sync-status API. It is hidden until the
+    // libraries and cafés have been synced live (CI only imports the saved snapshot).
+    const freshness = `(() => { const line = document.getElementById("data-freshness"); return line.hidden ? null : line.textContent; })()`;
+    const syncStatus = await api("/api/sync-status/");
+    await waitFor(syncStatus.data_refreshed_at ? `${freshness} !== null` : "true", 5000);
+    check("the data freshness line matches the sync-status API", (await evaluate(freshness) === null) === !syncStatus.data_refreshed_at,
+        `${await evaluate(freshness)}; API ${syncStatus.data_refreshed_at}`);
+    fakeSyncStatus = {data_refreshed_at: new Date(Date.now() - 3 * 3600 * 1000).toISOString(), datasets: []};
+    await send("Fetch.enable", {patterns: [{urlPattern: "*/api/sync-status/*"}]});
+    await send("Page.reload");
+    await waitFor(`${freshness} !== null`, 10000);
+    check("a sync 3 hours ago reads as \"Study spaces updated 3 hours ago\"", await evaluate(freshness) === "Study spaces updated 3 hours ago",
+        await evaluate(freshness));
+    await send("Fetch.disable");
+    fakeSyncStatus = null;
+    await waitFor(summaryIncludes("match your filters"));
+
     // Headless browsers may or may not offer to install, so only check that hiding really hides it.
     check("a hidden install button is not shown", await evaluate(`(() => {
         const button = document.getElementById("install-button");

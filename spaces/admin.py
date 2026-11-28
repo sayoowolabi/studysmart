@@ -1,9 +1,14 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.gis.admin import GISModelAdmin
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
+from django.urls import path, reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
-from .models import AdministrativeArea, FACILITY_FIELDS, SOURCE_OWNED_FIELDS, StudySpace
+from .models import AdministrativeArea, FACILITY_FIELDS, SOURCE_OWNED_FIELDS, StudySpace, SyncRun
+from .sync import start_background_sync
 
 
 class StudySpaceAdminForm(forms.ModelForm):
@@ -55,3 +60,55 @@ class AdministrativeAreaAdmin(GISModelAdmin):
     list_display = ("name", "source_dataset", "source_id")
     search_fields = ("name", "source_id")
     readonly_fields = SOURCE_READONLY
+
+
+@admin.register(SyncRun)
+class SyncRunAdmin(admin.ModelAdmin):
+    """
+    A read-only history of syncs. Runs are created only by the import commands, so
+    nothing here can be added, edited or deleted. Superusers also see a "Refresh now"
+    button, which starts a live sync in the background.
+    """
+    change_list_template = "admin/spaces/syncrun/change_list.html"
+    list_display = ("dataset", "mode", "status", "started_at", "finished_at", "result")
+    list_filter = ("dataset", "mode", "status")
+    readonly_fields = ("dataset", "mode", "status", "started_at", "finished_at", "source_url",
+                       "content_sha256", "counts", "error")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Result")
+    def result(self, run):
+        if run.status == SyncRun.Status.FAILED:
+            return run.error[:120]
+        counts = run.counts
+        return ", ".join(f"{counts.get(key, 0)} {key}" for key in ("created", "updated", "unchanged", "rejected"))
+
+    def get_urls(self):
+        # admin_view checks the user is logged in as staff and applies CSRF protection.
+        refresh = path("refresh/", self.admin_site.admin_view(self.refresh_view), name="spaces_syncrun_refresh")
+        return [refresh, *super().get_urls()]
+
+    def changelist_view(self, request, extra_context=None):
+        extra_context = {**(extra_context or {}), "can_refresh": request.user.is_superuser}
+        return super().changelist_view(request, extra_context)
+
+    @staticmethod
+    @require_POST
+    def refresh_view(request):
+        # Only superusers, because a sync changes every imported record.
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        if start_background_sync():
+            messages.success(request, "A live sync has started. Reload this page in a minute or two to see the result.")
+        else:
+            messages.warning(request, "A sync is already running. Its result will appear here when it finishes.")
+        return redirect(reverse("admin:spaces_syncrun_changelist"))
+

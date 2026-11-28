@@ -147,7 +147,8 @@ All four share a dedicated bridge network (`studysmart_network`) with a configur
 | --- | --- | --- |
 | In the browser, at run time | OpenStreetMap tile server | Base map tiles. Both the main map and the admin's map widget send only the site origin as `Referer`, as the tile usage policy requires |
 | Building the image | Docker Hub, PyPI, Debian | Base images and packages |
-| Acquiring data (already done; snapshots committed) | Smart Dublin, Overpass API, Nominatim | Library and area files, café data, campus coordinates. Imports and tests make no network calls |
+| Syncing data (nightly by cron and from the admin) | Smart Dublin CKAN API and WFS, Overpass API | Libraries, area boundaries and cafés, fetched by `sync_sources` into PostGIS. Tests and CI use the committed snapshots and make no network calls |
+| Acquiring campus coordinates (done once) | Nominatim, Overpass API | The campus starting points in `spaces/universities.py` |
 
 ## Design decisions
 
@@ -160,6 +161,7 @@ All four share a dedicated bridge network (`studysmart_network`) with a configur
 | One `StudySpace` model for libraries and cafés, with an abstract `SourceRecord` | Same fields and queries for both types; provenance shared without a third table | Type-specific attributes would need nullable fields |
 | No foreign key from study spaces to areas | Containment is computed with `ST_CoveredBy` when needed, so counts can never go stale after an import or edit | Coverage costs one count query per area (six in total) |
 | Three-state facilities (`true` / `false` / unknown) with an import lock and evidence notes | Missing data must never be shown or filtered as "yes"; verified corrections survive re-imports | Filters return few results until better data exists |
+| Sync from the live APIs into PostGIS (not from the browser, not on every search), with a `SyncRun` record per dataset | Searches stay fast and run in PostGIS with its indexes; a slow or failed source never affects the map; every sync can be traced | The data is as old as the last sync (shown on the map) |
 | Commit the source snapshots with checksums; key imports on `(source_dataset, source_id)` | Anyone can reproduce the exact data; re-imports never duplicate; records are never silently deleted | The data is a dated snapshot, not a live feed |
 | Imported records' source-owned fields are read-only, and imported records cannot be deleted (409) | The next import would silently undo such edits | Corrections to names or positions belong in the source data |
 | Session authentication with Django model permissions; no Basic authentication | Keeps CSRF protection and avoids sending passwords on every request over HTTP | API writes need a browser session (via the admin login) |

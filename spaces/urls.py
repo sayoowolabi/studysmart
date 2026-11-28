@@ -17,5 +17,6 @@ urlpatterns = [
     path("api/areas/", views.AreaBoundaryView.as_view(), name="area-list"),
     path("api/areas/coverage/", views.AreaCoverageView.as_view(), name="area-coverage"),
     path("api/areas/intersecting/", views.AreaIntersectionView.as_view(), name="area-intersecting"),
+    path("api/sync-status/", views.SyncStatusView.as_view(), name="sync-status"),
     path("api/", include(router.urls)),
 ]
