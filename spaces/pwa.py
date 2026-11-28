@@ -20,6 +20,7 @@ SHELL_STATIC_FILES = (
     "spaces/fonts/nunito-latin-wght-normal.woff2",
     "spaces/js/api.js",
     "spaces/js/areas.js",
+    "spaces/js/last-search.js",
     "spaces/js/map.js",
     "spaces/js/markers.js",
     "spaces/js/pwa.js",

@@ -112,3 +112,23 @@ class PwaPageTests(TestCase):  # The map page counts facilities, so it needs the
                 self.assertContains(response, 'data-sw-url="/sw.js"')
                 self.assertContains(response, f'<script type="module" src="{static("spaces/js/pwa.js")}">')
                 self.assertContains(response, static("spaces/icons/apple-touch-icon.png"))
+
+    def test_install_button_starts_hidden(self):
+        # pwa.js shows it only after the browser offers to install the app.
+        for route in ("spaces:home", "spaces:about"):
+            with self.subTest(route=route):
+                content = self.client.get(reverse(route)).content.decode()
+                self.assertRegex(content, r'<button type="button" id="install-button" class="nav-pill" hidden>')
+        stylesheet = Path(finders.find("spaces/css/map.css")).read_text(encoding="utf-8")
+        self.assertRegex(stylesheet, r"\.nav-pill\[hidden\] \{\s*display: none;")
+
+    def test_about_page_explains_how_to_install(self):
+        response = self.client.get(reverse("spaces:about"))
+        self.assertContains(response, '<h2 id="about-install">Install StudySmart</h2>')
+        self.assertContains(response, "Add to Home Screen")
+
+    def test_header_logo_is_the_app_icon(self):
+        for route in ("spaces:home", "spaces:about", "spaces:offline"):
+            with self.subTest(route=route):
+                self.assertContains(self.client.get(reverse(route)),
+                                    f'<img class="brand-mark" src="{static("spaces/icons/icon.svg")}" alt=""')

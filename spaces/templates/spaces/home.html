@@ -23,9 +23,13 @@
     </svg>
 
     <header class="app-header">
-        <h1 class="brand"><span class="brand-mark" aria-hidden="true">S</span>StudySmart</h1>
+        <h1 class="brand"><img class="brand-mark" src="{% static 'spaces/icons/icon.svg' %}" alt="" width="32" height="32">StudySmart</h1>
         <span class="brand-tagline">Find a library or café to study in Dublin</span>
         <nav class="app-nav" aria-label="Site">
+            <!-- Hidden until the browser says StudySmart can be installed (see pwa.js). -->
+            <button type="button" id="install-button" class="nav-pill" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5l5-5 M5 20h14"/></svg>Install app
+            </button>
             <a class="nav-pill" href="{% url 'spaces:about' %}">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18Z M12 11v5 M12 7.5v.01"/></svg>About
             </a>

@@ -126,15 +126,11 @@ body.app {
     letter-spacing: -0.01em;
 }
 
+/* The app icon (icons/icon.svg), the same picture the installed app uses. */
 .brand-mark {
-    display: inline-grid;
-    place-items: center;
+    display: block;
     width: 2rem;
     height: 2rem;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--ss-accent), #8b6fe0);
-    color: #fff;
-    font-size: 1rem;
 }
 
 .brand-tagline {
@@ -189,10 +185,17 @@ body.app {
     .brand-tagline { display: none; }
 }
 
-/* Header link to the other page (About on the map, Back to the map on About). */
+/* Header buttons. The link to the other page, and Install app when the browser allows it. */
 .app-nav {
+    display: flex;
+    gap: 0.5rem;
     margin-left: auto;
     align-self: center;
+}
+
+/* display: inline-flex below would otherwise show the install button while it is hidden. */
+.nav-pill[hidden] {
+    display: none;
 }
 
 .nav-pill {

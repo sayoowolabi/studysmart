@@ -70,12 +70,14 @@ let socket;
 let nextId = 0;
 const pending = new Map();
 const consoleErrors = [];
+const serviceWorkerSessions = new Set(); // DevTools sessions attached to StudySmart's service worker.
 
-function send(method, params = {}) {
+// sessionId sends the command to an attached target, such as the service worker, instead of the page.
+function send(method, params = {}, sessionId = undefined) {
     return new Promise((resolve, reject) => {
         const id = ++nextId;
         pending.set(id, {resolve, reject});
-        socket.send(JSON.stringify({id, method, params}));
+        socket.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
     });
 }
 
@@ -119,8 +121,12 @@ async function connect() {
         } else if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") {
             consoleErrors.push(message.params.args.map((arg) => arg.value ?? arg.description).join(" ").slice(0, 200));
         } else if (message.method === "Fetch.requestPaused") {
-            // Used by the API-failure check: answer intercepted requests with HTTP 500.
+            // Used by the API-failure check. It answers intercepted requests with HTTP 500.
             send("Fetch.fulfillRequest", {requestId: message.params.requestId, responseCode: 500, body: btoa("{}")});
+        } else if (message.method === "Target.attachedToTarget" && message.params.targetInfo.type === "service_worker") {
+            serviceWorkerSessions.add(message.params.sessionId);
+        } else if (message.method === "Target.detachedFromTarget") {
+            serviceWorkerSessions.delete(message.params.sessionId);
         }
     });
 }
@@ -271,6 +277,19 @@ async function clickAt({x, y}) {
     }
 }
 
+/*
+ * Turns the network off or on for the page and for the service worker. Switching only the
+ * page is not enough. The service worker makes its own requests, and those would still
+ * reach the server, so pages would never come from the cache.
+ */
+async function setOffline(offline) {
+    const conditions = {offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1};
+    for (const sessionId of [undefined, ...serviceWorkerSessions]) {
+        await send("Network.enable", {}, sessionId);
+        await send("Network.emulateNetworkConditions", conditions, sessionId);
+    }
+}
+
 async function screenshot(name) {
     if (!SCREENSHOT_DIR) return;
     mkdirSync(SCREENSHOT_DIR, {recursive: true});
@@ -312,6 +331,8 @@ async function run() {
     await connect();
     await send("Page.enable");
     await send("Runtime.enable");
+    // Attach to the service worker as soon as it starts, so the offline checks can control its network too.
+    await send("Target.setAutoAttach", {autoAttach: true, waitForDebuggerOnStart: false, flatten: true});
     if (process.env.BLOCK_MAP_TILES === "1") {
         // Saves load on OpenStreetMap's volunteer-run tile servers. The checks do not need tiles.
         await send("Network.enable");
@@ -331,6 +352,17 @@ async function run() {
         && getComputedStyle(document.body).fontFamily.split(",")[0].replaceAll('"', "").trim() === "Nunito"`));
     check("one h1 and one polite live region", await evaluate(`document.querySelectorAll("h1").length === 1
         && document.querySelectorAll('[aria-live="polite"]').length === 1`));
+
+    // The browser's own check of the manifest, icons and service worker. This replaces
+    // Lighthouse's PWA audit, which Lighthouse removed in version 12.
+    const {installabilityErrors} = await send("Page.getInstallabilityErrors");
+    check("the browser reports StudySmart as installable", installabilityErrors.length === 0,
+        installabilityErrors.map((error) => error.errorId).join(", "));
+    // Headless browsers may or may not offer to install, so only check that hiding really hides it.
+    check("a hidden install button is not shown", await evaluate(`(() => {
+        const button = document.getElementById("install-button");
+        return !button.hidden || getComputedStyle(button).display === "none";
+    })()`));
 
     // A campus starting point runs the search automatically.
     await chooseCampus("tcd");
@@ -602,6 +634,51 @@ async function run() {
     await evaluate(`document.querySelector('.app-nav a').click()`);
     await waitFor(`document.getElementById("results-summary")?.textContent.includes("match your filters")`);
     check("About page links back to the map", await evaluate("location.pathname === '/'"));
+
+    // Offline. The service worker has been installed by the earlier visits. Search from Trinity,
+    // go offline, then reload. The map must open from the cache and show those saved results.
+    await send("Emulation.setDeviceMetricsOverride", {width: 1366, height: 900, deviceScaleFactor: 1, mobile: false});
+    check("the service worker controls the page", await waitFor("!!navigator.serviceWorker.controller", 10000));
+    const cachedUrls = await evaluate(`caches.keys().then(async (names) => (await Promise.all(
+        names.map(async (name) => (await (await caches.open(name)).keys()).map((request) => new URL(request.url).pathname))
+    )).flat())`);
+    check("pages and static files are cached, but never the API or admin", cachedUrls.includes("/")
+        && cachedUrls.includes("/static/spaces/js/search.js")
+        && !cachedUrls.some((path) => path.startsWith("/api/") || path.startsWith("/admin/")), `${cachedUrls.length} cached`);
+    await chooseCampus("tcd");
+    await waitFor(summaryStartsWith("Showing"));
+    const onlineCards = (await cards()).map((card) => card.id);
+
+    const errorsBeforeOffline = consoleErrors.length;
+    await setOffline(true);
+    await send("Page.reload");
+    await waitFor(summaryStartsWith("You're offline"));
+    // The boundary overlay also shows a warning offline, so find the banner by its text.
+    const offlineBannerText = `[...document.querySelectorAll("#map-messages .alert")].map((alert) => alert.textContent)
+        .find((text) => text.startsWith("Offline:")) ?? ""`;
+    const offlineBanner = await evaluate(offlineBannerText);
+    check("offline: the map opens from the cache with the last results and a banner",
+        offlineBanner.startsWith("Offline: showing results from")
+        && JSON.stringify((await cards()).map((card) => card.id)) === JSON.stringify(onlineCards)
+        && (await markers()).length === onlineCards.length, `${offlineBanner}; ${await summary()}`);
+    await screenshot("offline");
+    await send("Page.navigate", {url: `${BASE}/some-page-never-visited/`});
+    await waitFor(`document.title === "Offline · StudySmart"`, 8000);
+    check("offline: a page that was never saved shows the offline page", await evaluate("document.title") === "Offline · StudySmart");
+    await send("Page.navigate", {url: `${BASE}/admin/login/`});
+    await sleep(1500);
+    check("offline: admin pages are never served from the cache",
+        !await evaluate(`document.title.includes("Django") || document.title.includes("Log in")`).catch(() => false));
+
+    await setOffline(false);
+    await send("Page.navigate", {url: `${BASE}/`});
+    await waitFor(summaryIncludes("match your filters"));
+    // Visible alerts only. The hidden "Pick on map" banner always sits in the message area.
+    const alertsOnline = await evaluate(`[...document.querySelectorAll("#map-messages .alert:not([hidden])")]
+        .map((alert) => alert.textContent.trim()).join(" | ")`);
+    check("back online: live results and no offline banner", alertsOnline === "" && (await markers()).length === all.count,
+        `${(await markers()).length} markers; alerts: ${alertsOnline || "none"}; ${await summary()}`);
+    consoleErrors.splice(errorsBeforeOffline); // Failed requests while offline are expected.
 
     check("no JavaScript errors outside the deliberate API failure", consoleErrors.length === 0, consoleErrors.join(" | ").slice(0, 300));
 }

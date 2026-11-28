@@ -11,8 +11,11 @@
  *     and the areas the radius reaches            GET /api/areas/intersecting/?lat&lng&radius
  *   "Show nearest match": the closest anywhere    GET /api/spaces/nearest/?lat&lng&filters
  * PostGIS does all the distance, radius and nearest work. The browser only shows the results.
+ * Each successful search is saved (see last-search.js). When the device is offline the
+ * saved results are shown instead, with a banner saying when they are from.
  */
-import {fetchJson, isAbortError} from "./api.js";
+import {NetworkError, fetchJson, isAbortError} from "./api.js";
+import {loadLastSearch, saveLastSearch, savedTimeText} from "./last-search.js";
 import {formatDistance, setMarkerHighlight, showSpaces} from "./markers.js";
 import {clearResults, markActiveResult, renderLoading, renderResults} from "./results.js";
 import {clearStatus, setStatus} from "./status.js";
@@ -327,6 +330,9 @@ async function runSearch() {
         if (isAbortError(error)) {
             return; // A newer search replaced this one, and it will update the page itself.
         }
+        if (error instanceof NetworkError && showLastSearch()) {
+            return; // Offline, so the last saved results are shown instead.
+        }
         console.error(error);
         setStatus("Study spaces could not be loaded. Please try again.", "danger");
         clearResults();
@@ -348,9 +354,11 @@ async function showAllSpaces() {
     clearStatus();
     display(spaces);
     clearResults();
-    showSummary(spaces.length > 0
+    const text = spaces.length > 0
         ? `${spaces.length} study spaces match your filters. Choose a starting point to see the ${selectedResultSize()} nearest.`
-        : noMatchesText("No study spaces match these filters."));
+        : noMatchesText("No study spaces match these filters.");
+    showSummary(text);
+    saveLastSearch({spaces, numbered: false, summary: text, origin: null});
 }
 
 async function searchNearby() {
@@ -380,7 +388,9 @@ async function searchNearby() {
     }
     fitTo(top);
     const noun = spaces.length === 1 ? "study space" : "study spaces";
-    showSummary(`Showing ${top.length} of ${spaces.length} nearby ${noun} (${within}), nearest first.`);
+    const text = `Showing ${top.length} of ${spaces.length} nearby ${noun} (${within}), nearest first.`;
+    showSummary(text);
+    saveLastSearch({spaces: top, numbered: true, summary: text, origin: savedOrigin()});
 }
 
 function clearAreaLine() {
@@ -450,8 +460,46 @@ async function showNearestMatch() {
     }).addTo(state.overlay);
     fitTo([space]);
     selectResult(space.id, {fromMap: true});
-    showSummary(`Nothing matched within ${formatDistance(selectedRadius())}. `
-        + `The nearest match is ${space.name}, ${formatDistance(space.distance_m)} away.`);
+    const text = `Nothing matched within ${formatDistance(selectedRadius())}. `
+        + `The nearest match is ${space.name}, ${formatDistance(space.distance_m)} away.`;
+    showSummary(text);
+    saveLastSearch({spaces: [space], numbered: true, summary: text, origin: savedOrigin()});
+}
+
+/* ---------- Offline: the last saved results ---------- */
+
+function savedOrigin() {
+    const {lat, lng} = state.origin.latlng;
+    return {lat, lng};
+}
+
+/*
+ * Shows the results of the last successful search, with a banner saying when it was made.
+ * Returns false when nothing was saved, so the normal error message is shown instead.
+ * The next search that reaches the server clears the banner.
+ */
+function showLastSearch() {
+    const saved = loadLastSearch();
+    if (!saved) {
+        return false;
+    }
+    display(saved.spaces, {numbered: saved.numbered});
+    if (saved.numbered) {
+        renderResults(saved.spaces, (space) => selectResult(space.id));
+    } else {
+        clearResults();
+    }
+    const points = saved.spaces.map((space) => [space.latitude, space.longitude]);
+    if (saved.origin) {
+        // A plain pin where that search started. It is cleared with the results.
+        L.marker([saved.origin.lat, saved.origin.lng], {title: "Starting point of the saved search", interactive: false, keyboard: false})
+            .addTo(state.overlay);
+        points.push([saved.origin.lat, saved.origin.lng]);
+    }
+    state.map.fitBounds(L.latLngBounds(points), {padding: [40, 40], maxZoom: 16});
+    setStatus(`Offline: showing results from ${savedTimeText(saved.savedAt)}`, "warning");
+    showSummary(`You're offline. ${saved.summary}`);
+    return true;
 }
 
 /* Explains empty results caused by café filters, which exclude unknown values. */

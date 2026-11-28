@@ -74,7 +74,9 @@ class HomePageTests(TestCase):  # The page counts confirmed facilities, so it ne
         content = self.client.get(reverse("spaces:home")).content.decode()
         headings = re.findall(r"<h1[^>]*>(.*?)</h1>", content, re.S)
         self.assertEqual(len(headings), 1)
-        self.assertEqual(re.sub(r"<span[^>]*aria-hidden[^>]*>.*?</span>", "", headings[0]).strip(), "StudySmart")
+        # The logo inside the heading is decorative (alt=""), so the heading reads "StudySmart".
+        self.assertRegex(headings[0], r'<img class="brand-mark" [^>]*alt=""')
+        self.assertEqual(re.sub(r"<img[^>]*>", "", headings[0]).strip(), "StudySmart")
 
     def test_search_progress_is_announced_by_one_live_region(self):
         # Two polite live regions made screen readers announce "Searching…" twice.
