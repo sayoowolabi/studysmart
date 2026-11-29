@@ -2,8 +2,10 @@ import uuid
 
 from django.contrib.gis.db import models
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.utils import timezone
 
+from . import opening_hours as hours
 from .validators import validate_boundary, validate_point
 
 FACILITY_FIELDS = (
@@ -11,6 +13,8 @@ FACILITY_FIELDS = (
 )
 # Imports overwrite these fields, so manual edits to imported records would be lost.
 SOURCE_OWNED_FIELDS = ("name", "space_type", "location", "address", "description")
+# Set by imports unless an administrator has checked the hours and locked them.
+OPENING_HOURS_FIELDS = ("opening_hours", "opening_hours_source")
 
 
 class SourceRecord(models.Model):
@@ -77,6 +81,18 @@ class StudySpace(SourceRecord):
     )
     facility_verification_notes = models.TextField(blank=True)
     facility_verified_at = models.DateTimeField(null=True, blank=True)
+    opening_hours = models.TextField(
+        blank=True, help_text="In OpenStreetMap's format, for example: Mo-Fr 09:00-17:00; Sa 10:00-13:00",
+    )
+    opening_hours_source = models.CharField(
+        max_length=2048, blank=True,
+        help_text="Where the hours come from, for example the OpenStreetMap element or a web page and the date it was checked.",
+    )
+    opening_hours_locked = models.BooleanField(
+        default=False, help_text="Hours checked by an administrator. Imports leave them unchanged.",
+    )
+    # True when opening_hours could be read. Kept up to date by save(), never edited directly.
+    hours_known = models.BooleanField(default=False, editable=False)
 
     class Meta:
         ordering = ["name", "pk"]
@@ -101,6 +117,60 @@ class StudySpace(SourceRecord):
             raise ValidationError({
                 "facility_verification_notes": "Explain the evidence for protected facility values.",
             })
+        if self.opening_hours_locked and not self.opening_hours_source.strip():
+            raise ValidationError({
+                "opening_hours_source": "Say where the checked hours come from and when they were checked.",
+            })
+
+    def save(self, *args, **kwargs):
+        """
+        Saves the record and, when the hours text may have changed, rebuilds its rows in
+        OpeningPeriod, so the open-now filter in the database always matches the text.
+        """
+        periods = hours.parse(self.opening_hours)
+        self.hours_known = periods is not None
+        update_fields = kwargs.get("update_fields")
+        hours_changed = update_fields is None or "opening_hours" in update_fields
+        if update_fields is not None and hours_changed:
+            kwargs["update_fields"] = {*update_fields, "hours_known"}
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if hours_changed:
+                self.opening_periods.all().delete()
+                OpeningPeriod.objects.bulk_create(
+                    OpeningPeriod(space=self, weekday=day, opens=opens, closes=closes)
+                    for day, opens, closes in periods or []
+                )
+
+    def opening_status(self, now=None):
+        """Open or closed at a moment (now by default), and when that changes. See opening_hours.status()."""
+        periods = [(period.weekday, period.opens, period.closes) for period in self.opening_periods.all()]
+        return hours.status(periods, self.hours_known, now)
+
+
+class OpeningPeriod(models.Model):
+    """
+    One period a study space is open on one weekday, built from StudySpace.opening_hours.
+    Storing the hours as rows lets PostgreSQL filter by "open now" before LIMIT 1, so the
+    nearest search finds the nearest space that is open, not just the nearest space.
+    """
+    space = models.ForeignKey(StudySpace, on_delete=models.CASCADE, related_name="opening_periods")
+    weekday = models.PositiveSmallIntegerField(help_text="0 is Monday, 6 is Sunday.")
+    opens = models.PositiveSmallIntegerField(help_text="Minutes after midnight, so 08:30 is 510.")
+    closes = models.PositiveSmallIntegerField(help_text="Minutes after midnight, up to 1440 (24:00).")
+
+    class Meta:
+        ordering = ["space", "weekday", "opens"]
+        indexes = [models.Index(fields=["space", "weekday"], name="opening_space_day_idx")]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(weekday__lte=6), name="opening_weekday_valid"),
+            models.CheckConstraint(
+                condition=models.Q(opens__lt=models.F("closes"), closes__lte=1440), name="opening_period_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{hours.DAYS[self.weekday]} {self.opens // 60:02}:{self.opens % 60:02}-{self.closes // 60:02}:{self.closes % 60:02}"
 
 
 class AdministrativeArea(SourceRecord):

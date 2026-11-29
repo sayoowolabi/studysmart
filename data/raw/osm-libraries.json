@@ -1,0 +1,2676 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-11-29T17:31:20Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 351506286,
+  "lat": 53.3089834,
+  "lon": -6.2852821,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Templeogue Road",
+    "amenity": "library",
+    "name": "Terenure Library",
+    "opening_hours": "Mo 13:00-20:00, Tu 10:00-17:00, We 13:00-20:00, Th 10:00-17:00, Sa 10:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 490 7035",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "node",
+  "id": 634153171,
+  "lat": 53.2906432,
+  "lon": -6.3637476,
+  "tags": {
+    "amenity": "library",
+    "name": "Library"
+  }
+},
+{
+  "type": "node",
+  "id": 662970896,
+  "lat": 53.3007756,
+  "lon": -6.1754274,
+  "tags": {
+    "addr:city": "Blackrock",
+    "addr:street": "Main Street",
+    "amenity": "library",
+    "internet_access": "wlan;terminal",
+    "internet_access:fee": "no",
+    "name": "Blackrock Library",
+    "opening_hours": "Mo 10:00-13:00,14:00-17:00; Tu 13:15-20:00; We 10:00-13:00,14:00-17:00; Th 13:15-20:00; Fr-Sa 10:00-13:00,14:00-17:00; Su off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "phone": "+353 1 288 8117",
+    "website": "https://libraries.dlrcoco.ie/blackrock-library",
+    "wheelchair": "yes",
+    "wikipedia": "en:Blackrock, Dublin#Blackrock Town Hall, Library and Technical Institute"
+  }
+},
+{
+  "type": "node",
+  "id": 877086324,
+  "lat": 53.3407218,
+  "lon": -6.2582056,
+  "tags": {
+    "addr:housename": "Academy House",
+    "addr:housenumber": "19",
+    "addr:street": "Dawson Street",
+    "amenity": "library",
+    "name": "Royal Irish Academy",
+    "phone": "+353 1 609 0620",
+    "website": "https://www.ria.ie/library",
+    "wheelchair": "no",
+    "wikidata": "Q110587",
+    "wikimedia_commons": "Category:Royal Irish Academy",
+    "wikipedia": "en:Royal Irish Academy"
+  }
+},
+{
+  "type": "node",
+  "id": 948241448,
+  "lat": 53.4047302,
+  "lon": -6.3780762,
+  "tags": {
+    "amenity": "library",
+    "name": "TU Dublin Blanchardstown Library"
+  }
+},
+{
+  "type": "node",
+  "id": 2047047001,
+  "lat": 53.3441720,
+  "lon": -6.2695967,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Fishamble Street",
+    "amenity": "library",
+    "name": "Contemporary Music Centre",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "node",
+  "id": 2059582184,
+  "lat": 53.3510182,
+  "lon": -6.2683683,
+  "tags": {
+    "access": "private",
+    "amenity": "library",
+    "name": "Bolton Street Library",
+    "operator": "Technological University Dublin",
+    "operator:type": "public",
+    "website": "https://tudublin.ie/"
+  }
+},
+{
+  "type": "node",
+  "id": 2891636442,
+  "lat": 53.3432637,
+  "lon": -6.2506303,
+  "tags": {
+    "amenity": "library",
+    "name": "Hamilton Library",
+    "operator": "Trinity College Library",
+    "start_date": "1992",
+    "wikidata": "Q101138724"
+  }
+},
+{
+  "type": "node",
+  "id": 3191509815,
+  "lat": 53.3407717,
+  "lon": -6.2637722,
+  "tags": {
+    "access": "private",
+    "addr:city": "Dublin",
+    "addr:postcode": "D02P294",
+    "addr:street": "Stephen Street Lower",
+    "amenity": "library",
+    "name": "Mercer Library",
+    "operator": "Royal College of Surgeons in Ireland",
+    "operator:wikidata": "Q1124228"
+  }
+},
+{
+  "type": "node",
+  "id": 3198770928,
+  "lat": 53.3389583,
+  "lon": -6.2503862,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housenumber": "73",
+    "addr:street": "Merrion Square South",
+    "amenity": "library",
+    "name": "Irish Traditional Music Archive",
+    "note": "ITMA is a national public reference archive and resource centre for the traditional song, instrumental music and dance of Ireland. Open 3rd Sat in month, 10:00-17:00",
+    "opening_hours": "Mo-Fr 10:00-17:00; Th 10:00-20:00",
+    "operator": "ITMA",
+    "phone": "+353 1 6619699",
+    "source": "ITMA",
+    "website": "https://www.itma.ie/",
+    "wheelchair": "limited",
+    "wikidata": "Q3154465",
+    "wikimedia_commons": "Category:Irish Traditional Music Archive",
+    "wikipedia": "en:Irish Traditional Music Archive"
+  }
+},
+{
+  "type": "node",
+  "id": 3528264797,
+  "lat": 53.3434956,
+  "lon": -6.2790587,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "National College of Art and Design",
+    "addr:housenumber": "100",
+    "addr:postcode": "D08 K521",
+    "addr:street": "Thomas Street",
+    "amenity": "library",
+    "email": "libraryloans@staff.ncad.ie",
+    "internet_access": "wlan",
+    "name": "Edward Murphy Library",
+    "opening_hours": "Mo-Su 09:30-20:30",
+    "operator": "National College of Art and Design",
+    "operator:type": "public",
+    "phone": "+353 1 636 4357",
+    "website": "https://www.ncad.ie/library"
+  }
+},
+{
+  "type": "node",
+  "id": 3528264798,
+  "lat": 53.3434122,
+  "lon": -6.2785700,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "National College of Art and Design",
+    "addr:housenumber": "100",
+    "addr:street": "Thomas Street",
+    "amenity": "library",
+    "name": "National Irish Visual Arts Library",
+    "operator": "National College of Art and Design",
+    "operator:type": "public"
+  }
+},
+{
+  "type": "node",
+  "id": 3570903004,
+  "lat": 53.3644140,
+  "lon": -6.2311640,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housenumber": "14-20",
+    "addr:postcode": "D03 VW10",
+    "addr:street": "Marino Mart",
+    "amenity": "library",
+    "email": "marinolibrary@dublincity.ie",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Marino Library",
+    "opening_hours": "Mo 12:45-16:00, 16:45-20:00, Tu 10:00-13:00, 14:00-17:00, We 12:45-16:00, 16:45-20:00, Th-Sa 10:00-13:00, 14:00-17:00",
+    "opening_hours:covid19": "off",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 222 8399",
+    "start_date": "1937-10-22",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "node",
+  "id": 4156437356,
+  "lat": 53.3951779,
+  "lon": -6.1622229,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "Donaghmede Shopping Centre",
+    "addr:street": "Grange Road",
+    "amenity": "library",
+    "name": "Donaghmede Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "node",
+  "id": 4156966389,
+  "lat": 53.3503299,
+  "lon": -6.2642529,
+  "tags": {
+    "access": "yes",
+    "alt_name": "Dublin Central Library",
+    "amenity": "library",
+    "name": "Central Library",
+    "opening_hours": "Mo-Th 10:00-20:00; Fr,Sa 10:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wheelchair": "yes",
+    "wikidata": "Q36805375"
+  }
+},
+{
+  "type": "node",
+  "id": 5894606412,
+  "lat": 53.3402017,
+  "lon": -6.3517190,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:postcode": "D10WV02",
+    "addr:street": "Ballyfermot Road",
+    "amenity": "library",
+    "check_date": "2024-06-05",
+    "email": "ballyfermotlibrary@dublincity.ie",
+    "internet_access": "yes",
+    "name": "Ballyfermot Library",
+    "opening_hours": "Mo-Th 10:00-20:00, Fr-Sa 10:00-17:00, Su off",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 626 9324",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wheelchair": "yes",
+    "wikipedia": "en:Ballyfermot#Social and cultural"
+  }
+},
+{
+  "type": "node",
+  "id": 7252618055,
+  "lat": 53.3055000,
+  "lon": -6.2220300,
+  "tags": {
+    "amenity": "library",
+    "name": "National Folklore Collection",
+    "name:ga": "Cnuasach Bhéaloideas Éireann",
+    "opening_hours": "Mo-Fr 10:00-13:00, 14:00-17:00",
+    "room": "F001-F015",
+    "website": "https://www.ucd.ie/folklore/en/"
+  }
+},
+{
+  "type": "node",
+  "id": 8081672046,
+  "lat": 53.3416369,
+  "lon": -6.2943412,
+  "tags": {
+    "amenity": "library",
+    "name": "John Stearne Medical Library",
+    "operator": "Trinity College, Dublin",
+    "wikidata": "Q101139769"
+  }
+},
+{
+  "type": "node",
+  "id": 9243493823,
+  "lat": 53.2897105,
+  "lon": -6.2011925,
+  "tags": {
+    "addr:city": "Stillorgan",
+    "addr:housename": "Stillorgan Village Shopping Centre",
+    "addr:postcode": "A94 PR90",
+    "addr:street": "Old Dublin Road",
+    "amenity": "library",
+    "check_date": "2025-06-28",
+    "description": "Temporary location for Stillorgan Library while new premises is being built.",
+    "email": "stillorganlib@dlrcoco.ie",
+    "internet_access": "wlan",
+    "level": "1",
+    "name": "Stillorgan Library",
+    "name:en": "Stillorgan Library",
+    "opening_hours": "Mo-We 09:30-17:00; Th 09:30-20:00; Fr-Sa 09:30-13:00,14:00-17:00; Su,PH off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+353 1 288 9655",
+    "website": "https://libraries.dlrcoco.ie/stillorgan-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 10004443860,
+  "lat": 53.2926578,
+  "lon": -6.1318850,
+  "tags": {
+    "amenity": "library",
+    "check_date": "2025-03-06",
+    "name": "Book Return",
+    "opening_hours": "24/7"
+  }
+},
+{
+  "type": "node",
+  "id": 10282295930,
+  "lat": 53.3501732,
+  "lon": -6.3792617,
+  "tags": {
+    "addr:city": "Dublin",
+    "amenity": "library",
+    "name": "Palmerstown Library Digital Hub",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/join-library-login/find-a-library/palmerstown/"
+  }
+},
+{
+  "type": "node",
+  "id": 11420490784,
+  "lat": 53.3383421,
+  "lon": -6.3161342,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "Richmond Barracks",
+    "addr:postcode": "D08YY05",
+    "addr:street": "St. Michael's Estate, Inchicore",
+    "amenity": "library",
+    "contact:facebook": "https://www.facebook.com/InchicoreLibrary/",
+    "email": "inchicorelibrary@dublincity.ie",
+    "name": "Inchicore Library",
+    "note": "Moved from Emmet Road: https://www.openstreetmap.org/way/307343966",
+    "opening_hours": "Mo-Th 10:00-17:00, Fr-Sa 10:00-13:00, 14:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:website": "https://www.dublincity.ie/",
+    "operator:wikidata": "Q4810766",
+    "phone": "+353 1 222 8444",
+    "start_date": "2020",
+    "website": "https://www.dublincity.ie/libraries/find-library/inchicore-library"
+  }
+},
+{
+  "type": "node",
+  "id": 11831416242,
+  "lat": 53.3577980,
+  "lon": -6.2873908,
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "Park House",
+    "addr:housenumber": "191/193A",
+    "addr:postcode": "D07 EWV4",
+    "addr:street": "North Circular Road",
+    "amenity": "library",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "TU Dublin Library, Grangegorman",
+    "opening_hours": "Mo-Th 09:00-21:00; Fr 09:00-17:00; Sa 09:30-17:00; PH off",
+    "operator": "TU Dublin",
+    "operator:type": "university"
+  }
+},
+{
+  "type": "node",
+  "id": 11904228568,
+  "lat": 53.4623445,
+  "lon": -6.2292341,
+  "tags": {
+    "amenity": "library",
+    "name": "Swords Library",
+    "opening_hours": "Mo-Th 09:45-20:00; Fr,Sa 09:45-13:00,13:45-17:00; Su off"
+  }
+},
+{
+  "type": "node",
+  "id": 12238150308,
+  "lat": 53.4164896,
+  "lon": -6.4719983,
+  "tags": {
+    "addr:city": "Dunboyne",
+    "addr:postcode": "A86H393",
+    "addr:street": "Rooske Road",
+    "amenity": "library",
+    "email": "dunboynelib@meathcoco.ie",
+    "name": "Dunboyne Library",
+    "operator": "Meath County Council",
+    "operator:type": "council",
+    "phone": "+353 1 825 1248",
+    "website": "https://www.meath.ie/amenities/community-facilities/dunboyne-library"
+  }
+},
+{
+  "type": "node",
+  "id": 12459639666,
+  "lat": 53.4896984,
+  "lon": -6.1431549,
+  "tags": {
+    "addr:city": "Donabate",
+    "addr:housename": "Donabate Portrane Community & Leisure Centre",
+    "addr:street": "Portrane Road",
+    "amenity": "library",
+    "email": "donabate.library@fingal.ie",
+    "name": "Donabate Portrane Library",
+    "operator": "Fingal Libraries",
+    "operator:type": "council",
+    "phone": "+353 1 890 5609",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13753298315,
+  "lat": 53.3900595,
+  "lon": -6.2955087,
+  "tags": {
+    "access": "yes",
+    "addr:city": "Dublin",
+    "addr:postcode": "D11C603",
+    "addr:street": "Seamus Ennis Road",
+    "amenity": "library",
+    "email": "finglaslibrary@dublincity.ie",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Finglas Library",
+    "opening_hours": "Mo, We 13:00-20:00; Tu, Th-Sa 10:00-17:00; Su off",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 222 8330",
+    "toilets": "yes",
+    "toilets:wheelchair": "yes",
+    "website": "https://www.dublincity.ie/libraries/find-library/finglas-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "node",
+  "id": 13895518601,
+  "lat": 53.3120041,
+  "lon": -6.2739190,
+  "tags": {
+    "addr:street": "Highfield Road",
+    "amenity": "library",
+    "name": "Free library",
+    "opening_hours": "24/7"
+  }
+},
+{
+  "type": "node",
+  "id": 14419895254,
+  "lat": 53.2566996,
+  "lon": -6.1906319,
+  "tags": {
+    "amenity": "library",
+    "name": "Ballyogan Library",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "website": "https://libraries.dlrcoco.ie/ballyogan-library",
+    "wheelchair": "limited"
+  }
+},
+{
+  "type": "way",
+  "id": 23582496,
+  "center": {
+    "lat": 53.3430896,
+    "lon": -6.2453130
+  },
+  "nodes": [
+    255375255,
+    2368329605,
+    2368329607,
+    2368329606,
+    2368329604,
+    2368329603,
+    2368329602,
+    2368329601,
+    2368329600,
+    2368329599,
+    2368329598,
+    255375256,
+    12975826113,
+    12975826114,
+    255375257,
+    3361473457,
+    255375258,
+    10117131447,
+    255375255
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housenumber": "138",
+    "addr:street": "Pearse Street",
+    "alt_name": "Pearse Street Library",
+    "amenity": "library",
+    "building": "library",
+    "building:colour": "beige",
+    "building:material": "stone",
+    "name": "Dublin City Library and Archive",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "short_name": "DCLA",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "way",
+  "id": 23652878,
+  "center": {
+    "lat": 53.3065350,
+    "lon": -6.2231464
+  },
+  "nodes": [
+    256253287,
+    5290955511,
+    256253288,
+    256253289,
+    256253290,
+    11872549136,
+    256253291,
+    256253292,
+    256253293,
+    256253294,
+    256253295,
+    256253296,
+    256253297,
+    256253298,
+    256253299,
+    256253300,
+    256253301,
+    256253302,
+    256253303,
+    256253304,
+    536802774,
+    6389664828,
+    6389664829,
+    256253287
+  ],
+  "tags": {
+    "addr:housename": "University College Dublin",
+    "amenity": "library",
+    "building": "university",
+    "email": "library@ucd.ie",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "layer": "1",
+    "name": "James Joyce Library",
+    "name:ga": "Leabharlann James Joyce",
+    "opening_hours": "Mo 09:00-17:30; Tu-Fr 08:30-23:00; Sa 09:00-17:30; Su 09:00-21:00",
+    "phone": "+353 1 716 7583",
+    "website": "https://www.ucd.ie/library/",
+    "wikidata": "Q7894620",
+    "wikipedia": "en:University College Dublin Library"
+  }
+},
+{
+  "type": "way",
+  "id": 29714741,
+  "center": {
+    "lat": 53.3720379,
+    "lon": -6.4864799
+  },
+  "nodes": [
+    327378570,
+    8677382414,
+    8677382415,
+    327378572,
+    1558695472,
+    1558695471,
+    327378573,
+    8677382416,
+    327378574,
+    8677401517,
+    327378575,
+    8677401518,
+    327378576,
+    327378577,
+    1558695469,
+    1558695470,
+    1558721350,
+    327378578,
+    327378579,
+    327378570
+  ],
+  "tags": {
+    "addr:city": "Leixlip",
+    "addr:street": "Captain's Hill",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Leixlip Public Library",
+    "operator": "Kildare County Council",
+    "operator:type": "public"
+  }
+},
+{
+  "type": "way",
+  "id": 36948987,
+  "center": {
+    "lat": 53.3438491,
+    "lon": -6.2576609
+  },
+  "nodes": [
+    429638451,
+    13596731013,
+    13596731003,
+    13596731004,
+    13596731014,
+    429638452,
+    559369756,
+    559369754,
+    13596731006,
+    559369755,
+    13596731008,
+    13596731009,
+    559369759,
+    13596731012,
+    2698432341,
+    559369758,
+    429638451
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "2",
+    "height": "10",
+    "heritage": "4",
+    "name": "1937 Reading Room",
+    "name:ga": "Seomra Léitheoireachta 1937",
+    "opening_hours": "Mo-Su 00:00-12:00+",
+    "operator": "Trinity College Library",
+    "operator:wikidata": "Q856559",
+    "start_date": "1937",
+    "wheelchair": "no",
+    "wikidata": "Q105798641"
+  }
+},
+{
+  "type": "way",
+  "id": 38751401,
+  "center": {
+    "lat": 53.3616274,
+    "lon": -6.2996998
+  },
+  "nodes": [
+    459484542,
+    459484543,
+    459484544,
+    459484545,
+    13230253015,
+    13230253014,
+    459484542
+  ],
+  "tags": {
+    "addr:postcode": "D07 AYW1",
+    "addr:street": "Navan Road",
+    "amenity": "library",
+    "building": "library",
+    "check_date": "2026-05-04",
+    "email": "cabralibrary@dublincity.ie",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Cabra Library",
+    "opening_hours": "Mo,Su,PH off; Tu-Th 10:00-20:00; Fr-Sa 10:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 2228 310",
+    "website": "https://www.dublincity.ie/libraries/find-library/cabra-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 43148943,
+  "center": {
+    "lat": 53.3434918,
+    "lon": -6.2559878
+  },
+  "nodes": [
+    2572775883,
+    2698432303,
+    306517372,
+    3163776464,
+    3371461180,
+    540519803,
+    306517373,
+    540519805,
+    2572775882,
+    2572775883
+  ],
+  "tags": {
+    "alt_name": "Glucksman Map Library",
+    "amenity": "library",
+    "building": "yes",
+    "check_date": "2025-01-28",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "name": "Eavan Boland Library",
+    "name:etymology:wikidata": "Q5331464",
+    "name:ga": "Leabharlann Eavan Boland",
+    "operator": "The Library of Trinity College Dublin",
+    "operator:type": "university",
+    "start_date": "1967",
+    "wheelchair": "yes",
+    "wikidata": "Q66485292",
+    "wikimedia_commons": "Category:Berkeley Library, Dublin"
+  }
+},
+{
+  "type": "way",
+  "id": 44075406,
+  "center": {
+    "lat": 53.3439423,
+    "lon": -6.2567996
+  },
+  "nodes": [
+    560216683,
+    2639834130,
+    2639834131,
+    2639834132,
+    2639834135,
+    2905652360,
+    2639834134,
+    2639834133,
+    2639834137,
+    2639834136,
+    560216673,
+    12759769456,
+    560969163,
+    2639834144,
+    2639834145,
+    2639834142,
+    2639834143,
+    2639834141,
+    2639834140,
+    2639834139,
+    2639834138,
+    560969166,
+    560216683
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "4",
+    "height": "20",
+    "heritage": "4",
+    "name": "Old Library",
+    "name:ga": "Sean-Leabharlann",
+    "opening_hours": "Mo-Sa 09:30-17:00; Su 12:00-16:30",
+    "operator": "Trinity College Library",
+    "operator:wikidata": "Q856559",
+    "phone": "+353 896 2320",
+    "start_date": "1732",
+    "website": "https://www.tcd.ie/library/old-library/",
+    "wheelchair": "yes",
+    "wikidata": "Q1319605",
+    "wikipedia": "en:The Old Library, Trinity College Dublin"
+  }
+},
+{
+  "type": "way",
+  "id": 44116672,
+  "center": {
+    "lat": 53.3242266,
+    "lon": -6.2656349
+  },
+  "nodes": [
+    660243454,
+    12187157281,
+    12187157286,
+    12187157287,
+    12187157285,
+    12187157284,
+    660243453,
+    2779112626,
+    12187157283,
+    12187157282,
+    660243452,
+    12187157272,
+    12187157273,
+    12187157274,
+    12187157271,
+    560602906,
+    2371748380,
+    2371748433,
+    12187157270,
+    12187157269,
+    2371748384,
+    12187157268,
+    660243454
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Rathmines Road Lower",
+    "amenity": "library",
+    "building": "public",
+    "heritage": "4",
+    "name": "Rathmines Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries/find-library/rathmines-library"
+  }
+},
+{
+  "type": "way",
+  "id": 47361122,
+  "center": {
+    "lat": 53.3963194,
+    "lon": -6.2120529
+  },
+  "nodes": [
+    603051902,
+    603051903,
+    603051904,
+    603051905,
+    603051906,
+    603051907,
+    603051908,
+    3261658572,
+    3261658571,
+    603051910,
+    603051902
+  ],
+  "tags": {
+    "alt_name": "Coolock Library",
+    "amenity": "library",
+    "building": "yes",
+    "check_date": "2025-05-11",
+    "name": "Coolock Public Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "way",
+  "id": 58217608,
+  "center": {
+    "lat": 53.3842029,
+    "lon": -6.2545760
+  },
+  "nodes": [
+    722118015,
+    1600247343,
+    722118017,
+    3892680521,
+    3892680520,
+    722118020,
+    3892680523,
+    3892680524,
+    2373057023,
+    2373057020,
+    3892680531,
+    3892680532,
+    3892680533,
+    2373057018,
+    2373057012,
+    3892680534,
+    3892680535,
+    3892680536,
+    3892680537,
+    3892680538,
+    3892680539,
+    3892680540,
+    3892680541,
+    2373057002,
+    722118022,
+    722118024,
+    2373057027,
+    2373057029,
+    2373057041,
+    2373057032,
+    2373057034,
+    2373057043,
+    2373057051,
+    2373057046,
+    2373057049,
+    2373057054,
+    2373057061,
+    2373057058,
+    722118025,
+    3869610068,
+    722118027,
+    722118015
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "John and Aileen O'Reilly Library",
+    "addr:postcode": "D09 V209",
+    "addr:street": "Collins Avenue Extension",
+    "amenity": "library",
+    "building": "university",
+    "name": "John and Aileen O'Reilly Library",
+    "name:en": "John and Aileen O'Reilly Library",
+    "name:ga": "Leabharlann John agus Aileen O'Reilly",
+    "ref": "Y"
+  }
+},
+{
+  "type": "way",
+  "id": 74330090,
+  "center": {
+    "lat": 53.3374240,
+    "lon": -6.2676609
+  },
+  "nodes": [
+    878669198,
+    13669550461,
+    13669550463,
+    13665569025,
+    4925409367,
+    4925409368,
+    13665569020,
+    13665569022,
+    13665569021,
+    904491790,
+    13665569023,
+    13665569024,
+    13669604823,
+    13669550462,
+    13669604822,
+    2996421252,
+    4925409366,
+    13669604817,
+    13665569028,
+    13669531145,
+    13669531146,
+    13665569026,
+    878669198
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housenumber": "18",
+    "addr:postcode": "D08EY79",
+    "addr:street": "Kevin Street Lower",
+    "alt_name": "Kevin Street Library",
+    "amenity": "library",
+    "building": "library",
+    "email": "kevinstreetlibrary@dublincity.ie",
+    "name": "Dublin City Public Libraries - Kevin Street Branch",
+    "opening_hours": "Mo,We,Fr 13:00-20:00; Tu,Th 10:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "ownership": "public",
+    "phone": "+353 1 222 8488",
+    "toilets": "yes",
+    "toilets:wheelchair": "yes",
+    "website": "https://www.dublincity.ie/libraries/find-library/kevin-street-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 83387661,
+  "center": {
+    "lat": 53.2775409,
+    "lon": -6.1646560
+  },
+  "nodes": [
+    970750195,
+    970750238,
+    970750231,
+    12365436802,
+    970750216,
+    2400163709,
+    2400163707,
+    970750210,
+    2400163702,
+    2400163701,
+    970750189,
+    970750250,
+    2400163698,
+    970750233,
+    12365436803,
+    970750219,
+    970750214,
+    2400163705,
+    970750207,
+    12109132479,
+    970750195
+  ],
+  "tags": {
+    "addr:street": "Kill Lane",
+    "amenity": "library",
+    "building": "library",
+    "check_date": "2022-12-31",
+    "name": "Deansgrange Library",
+    "opening_hours": "Mo,Fr-Sa 10:00-13:00,14:00-17:00; Tu-Th 10:00-20:00; Su off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "phone": "+353 1 285 0860",
+    "website": "https://libraries.dlrcoco.ie/deansgrange-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 85397312,
+  "center": {
+    "lat": 53.2926525,
+    "lon": -6.2468498
+  },
+  "nodes": [
+    990055172,
+    2419991677,
+    2419991680,
+    2419991679,
+    2419991676,
+    990055215,
+    990055187,
+    14211875493,
+    990055176,
+    990055172
+  ],
+  "tags": {
+    "addr:city": "Dundrum",
+    "addr:street": "Churchtown Road Upper",
+    "amenity": "library",
+    "building": "library",
+    "name": "Dundrum Library",
+    "opening_hours": "Mo-Th 09:30-20:00; Fr,Sa 09:30-17:00; Su,PH off",
+    "operator": "Dún Laoghaire-Rathdown County Council",
+    "operator:en": "Dún Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire–Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "website": "https://libraries.dlrcoco.ie/dundrum-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 104848828,
+  "center": {
+    "lat": 53.3415171,
+    "lon": -6.2264376
+  },
+  "nodes": [
+    1209241691,
+    1209241703,
+    5583441036,
+    5583441039,
+    5583441040,
+    5583441038,
+    5583441037,
+    1209241722,
+    1209241652,
+    5583441032,
+    5583441033,
+    5583441034,
+    5583441035,
+    1209241691
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:postcode": "D04 Y970",
+    "addr:street": "Fitzwilliam Street",
+    "alt_name": "Ringsend Library",
+    "amenity": "library",
+    "building": "public",
+    "building:levels": "1",
+    "check_date": "2025-07-05",
+    "email": "ringsendlibrary@dublincity.ie",
+    "name": "Ringsend Public Library",
+    "name:en": "Ringsend Public Library",
+    "name:ga": "Leabharlann Puiblidhe",
+    "opening_hours": "Mo,We 12:45-16:00,16:45-20:00; Tu,Th-Sa 10:00-13:00,14:00-17:00; Su 07:45-17:00; PH closed",
+    "opening_hours:covid19": "off",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 222 8499",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wheelchair": "yes",
+    "year_of_construction": "1937-10-22"
+  }
+},
+{
+  "type": "way",
+  "id": 125499838,
+  "center": {
+    "lat": 53.3279664,
+    "lon": -6.2294834
+  },
+  "nodes": [
+    1393762649,
+    703111288,
+    2014134708,
+    703111238,
+    1393762646,
+    1393762649
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "name": "Royal Dublin Society Library"
+  }
+},
+{
+  "type": "way",
+  "id": 127544002,
+  "center": {
+    "lat": 53.2773151,
+    "lon": -6.1045718
+  },
+  "nodes": [
+    1411316183,
+    1471806781,
+    8010773517,
+    9248555298,
+    1411316185,
+    1411316184,
+    1411316182,
+    1471806775,
+    1411316183
+  ],
+  "tags": {
+    "addr:city": "Dalkey",
+    "addr:county": "Dublin",
+    "addr:housenumber": "41",
+    "addr:postcode": "A96 AK28",
+    "addr:street": "Castle Street",
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "2",
+    "email": "dalkeylib@dlrcoco.ie",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Dalkey Library",
+    "opening_hours": "Mo 10:00-13:00,14:00-17:00; Tu 13:15-20:00; We 10:00-13:00,14:00-17:00; Th 13:15-20:00; Fr-Sa 10:00-13:00,14:00-17:00; Su off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "phone": "+353 1 285 5317",
+    "toilets": "yes",
+    "website": "https://libraries.dlrcoco.ie/dalkey-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 129381947,
+  "center": {
+    "lat": 53.3611423,
+    "lon": -6.2710374
+  },
+  "nodes": [
+    1427515173,
+    5583431661,
+    5583431660,
+    5583431663,
+    5583431662,
+    2399762188,
+    1427515178,
+    12737028149,
+    12737028147,
+    1427515181,
+    12737028148,
+    12737028150,
+    1427515184,
+    1427515173
+  ],
+  "tags": {
+    "addr:street": "Royal Canal Bank",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Phibsborough Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wikidata": "Q66484148",
+    "wikimedia_commons": "Category:Phibsborough Library",
+    "wikipedia": "en:Phibsborough Public Library"
+  }
+},
+{
+  "type": "way",
+  "id": 132297261,
+  "center": {
+    "lat": 53.3698842,
+    "lon": -6.2589951
+  },
+  "nodes": [
+    1455596838,
+    3647222804,
+    1455596826,
+    1455596856,
+    2400995259,
+    2400995263,
+    1455596827,
+    1455596838
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "Drumcondra Library",
+    "addr:postcode": "D09 PT78",
+    "addr:street": "Millmount Avenue",
+    "alt_name": "Drumcondra Library",
+    "amenity": "library",
+    "building": "yes",
+    "check_date": "2025-08-10",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Drumcondra Public Library",
+    "opening_hours": "Mo,We,Fr,Sa 10:00-13:00,14:00-17:00; Tu,Th 12:45-16:00,16:45-20:00; Su,PH closed",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 837 7206",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 150804270,
+  "center": {
+    "lat": 53.3281256,
+    "lon": -6.2304954
+  },
+  "nodes": [
+    1636803741,
+    1636803740,
+    5583438691,
+    5583438694,
+    5583438693,
+    5583438692,
+    1636803736,
+    1636803739,
+    1636803741
+  ],
+  "tags": {
+    "addr:street": "Anglesea Road",
+    "amenity": "library",
+    "building": "yes",
+    "check_date": "2025-04-12",
+    "name": "Pembroke Library",
+    "name:en": "Pembroke Library",
+    "opening_hours": "Mo,Tu 13:00-20:00; We,Th 10:00-17:00; Fr,Sa 10:00-13:00, 13:45-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 668 9575",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "way",
+  "id": 152977478,
+  "center": {
+    "lat": 53.2335384,
+    "lon": -6.1270127
+  },
+  "nodes": [
+    1657365175,
+    1657365178,
+    1657365179,
+    1657365182,
+    1657365181,
+    1657365183,
+    1657365180,
+    1657365177,
+    1657365176,
+    4625069221,
+    1657365173,
+    1657365174,
+    1657365172,
+    1657365175
+  ],
+  "tags": {
+    "addr:city": "Shankill",
+    "addr:street": "Library Road",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Shankill Library",
+    "opening_hours": "Mo 09:30-17:00; Tu 13:15-20:00; We 09:30-17:00; Th 13:15-20:00; Fr,Sa 09:30-17:00; Su off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "website": "https://libraries.dlrcoco.ie/shankill-library",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 175440898,
+  "center": {
+    "lat": 53.3207134,
+    "lon": -6.3885046
+  },
+  "nodes": [
+    1860276163,
+    1860276165,
+    1860276164,
+    1860276162,
+    5541468555,
+    5541468554,
+    5541468553,
+    1860276163
+  ],
+  "tags": {
+    "access": "permissive",
+    "addr:postcode": "D22 XP03",
+    "addr:street": "Monastery Road",
+    "alt_name": "South Dublin Library",
+    "amenity": "library",
+    "building": "library",
+    "building:levels": "2",
+    "check_date": "2026-09-10",
+    "email": "clondalkin@sdublincoco.ie",
+    "fax": "+353 1 459 5509",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Clondalkin Carnegie Library",
+    "opening_hours": "Mo-Th 09:45-20:00, Fr-Sa 09:45-16:30",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "phone": "+353 1 459 3315",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 184291348,
+  "center": {
+    "lat": 53.2039140,
+    "lon": -6.1060994
+  },
+  "nodes": [
+    1947507013,
+    1947507015,
+    13680088027,
+    13680088026,
+    1947507011,
+    1947507009,
+    13680088025,
+    13680088024,
+    1947507013
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "public",
+    "contact:website": "https://wicklow.ie/bray-library",
+    "name": "Bray Library",
+    "name:ga": "Leabharlann Bré",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 212416993,
+  "center": {
+    "lat": 53.3034181,
+    "lon": -6.2670033
+  },
+  "nodes": [
+    2222710676,
+    2222710666,
+    13125588324,
+    2222710657,
+    2222710662,
+    2222710676
+  ],
+  "tags": {
+    "addr:street": "Braemor Park",
+    "alt_name": "RCB Library",
+    "amenity": "library",
+    "building": "yes",
+    "internet_access": "yes",
+    "internet_access:fee": "customers",
+    "name": "The Representative Church Body Library",
+    "operator": "Representative Church Body",
+    "operator:type": "religious"
+  }
+},
+{
+  "type": "way",
+  "id": 228729042,
+  "center": {
+    "lat": 53.3313865,
+    "lon": -6.2919056
+  },
+  "nodes": [
+    2373975928,
+    2373975869,
+    2373975641,
+    5215598316,
+    2373975753,
+    2373976041,
+    2373976038,
+    2373975740,
+    2373975693,
+    2373975692,
+    2373975697,
+    2373975928
+  ],
+  "tags": {
+    "addr:street": "Parnell Road",
+    "alt_name": "Dolphins Barn Library",
+    "amenity": "library",
+    "building": "yes",
+    "building:colour": "red",
+    "building:levels": "1",
+    "building:material": "brick",
+    "name": "Dolphins Barn Public Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "way",
+  "id": 229442467,
+  "center": {
+    "lat": 53.3855478,
+    "lon": -6.0647136
+  },
+  "nodes": [
+    2380397830,
+    2380397850,
+    12778690379,
+    12778690380,
+    2380397804,
+    2380397980,
+    2380397971,
+    2380397968,
+    12778690378,
+    12778690376,
+    12778690375,
+    12778690377,
+    2380397830
+  ],
+  "tags": {
+    "addr:postcode": "D13 VY50",
+    "addr:street": "Main Street",
+    "alt_name:ga": "Leabharlann Puibhlídhe",
+    "amenity": "library",
+    "building": "public",
+    "building:levels": "1",
+    "email": "HowthLibrary.Library@fingal.ie",
+    "fax": "+353 1 832 2277",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Howth Public Library",
+    "name:en": "Howth Public Library",
+    "name:ga": "Leabharlann Phoiblí Bhinn Éadair",
+    "opening_hours": "Mo 13:15-20:00; Tu 09:45-13:00,13:45-17:00; We 13:15-20:00; Th-Sa 09:45-13:00,13:45-17:00; Su,PH off",
+    "operator": "Fingal County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q5450180",
+    "operator:wikipedia": "en:Fingal County Council",
+    "phone": "+353 1 890 5026",
+    "website": "https://www.fingal.ie/fingallibraries",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 229658261,
+  "center": {
+    "lat": 53.3392017,
+    "lon": -6.2704090
+  },
+  "nodes": [
+    2382257628,
+    2382257651,
+    2382257655,
+    2382257680,
+    2382257818,
+    12170008069,
+    2382257659,
+    2382257639,
+    12251375001,
+    2382257816,
+    2382257778,
+    12251333791,
+    12251333792,
+    12251333790,
+    2382257820,
+    12170008070,
+    2382257628
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "St. Patrick's Close",
+    "amenity": "library",
+    "building": "yes",
+    "heritage": "4",
+    "name": "Marsh's Library",
+    "name:fa": "کتابخانه مارش",
+    "opening_hours": "Mo 09:30-13:00, 14:00-17:00; We-Fr 09:30-13:00, 14:00-17:00; Sa 10:00-17:00",
+    "tourism": "attraction",
+    "website": "https://www.marshlibrary.ie/",
+    "wikidata": "Q1238147",
+    "wikimedia_commons": "Category:Marsh's Library",
+    "wikipedia": "en:Marsh's Library"
+  }
+},
+{
+  "type": "way",
+  "id": 231082840,
+  "center": {
+    "lat": 53.3411252,
+    "lon": -6.2545067
+  },
+  "nodes": [
+    11976565215,
+    2394930103,
+    2394930106,
+    2394930108,
+    2394930109,
+    2394930110,
+    2394930111,
+    10939512594,
+    10939512595,
+    2394930117,
+    11976565259,
+    11976565260,
+    12965270556,
+    11976565258,
+    12965270557,
+    12965270558,
+    2394930118,
+    2394930119,
+    2394930120,
+    2394930121,
+    2394930122,
+    2394930123,
+    2394930124,
+    2394930125,
+    2394930126,
+    2394930127,
+    2394930128,
+    13103809896,
+    2394930129,
+    2394930130,
+    2394930131,
+    2394930132,
+    2394930133,
+    2394930134,
+    2394930135,
+    2394930136,
+    2394930137,
+    2394930138,
+    11025059188,
+    2394930139,
+    11976565215
+  ],
+  "tags": {
+    "addr:housenumber": "7/8",
+    "addr:postcode": "D02 P638",
+    "addr:street": "Kildare Street",
+    "alt_name": "NLI Dublin",
+    "amenity": "library",
+    "building": "yes",
+    "contact:facebook": "https://www.facebook.com/NationalLibraryofIreland/",
+    "contact:flickr": "https://www.flickr.com/photos/nlireland/",
+    "contact:instagram": "https://www.instagram.com/nationallibraryofireland/",
+    "heritage": "4",
+    "name": "National Library of Ireland",
+    "name:br": "Levraoueg Broadel Iwerzhon",
+    "name:ga": "Leabharlann Náisiúnta na hÉireann",
+    "name:ko": "아일랜드 국립도서관",
+    "opening_hours": "Mo-We 09:30-19:45; Th-Fr 09:30-16:45; Sa 09:30-12:45",
+    "source": "Bing",
+    "tourism": "attraction",
+    "website": "https://www.nli.ie/",
+    "wheelchair": "yes",
+    "wikidata": "Q1672830",
+    "wikimedia_commons": "Category:National Library of Ireland",
+    "wikipedia": "en:National Library of Ireland"
+  }
+},
+{
+  "type": "way",
+  "id": 233104282,
+  "center": {
+    "lat": 53.3389939,
+    "lon": -6.2504719
+  },
+  "nodes": [
+    2414457345,
+    2414457340,
+    2414457330,
+    11792887640,
+    2414457332,
+    2414457345
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housenumber": "74",
+    "addr:street": "Merrion Square South",
+    "amenity": "library",
+    "building": "house",
+    "building:levels": "4",
+    "denomination": "roman_catholic",
+    "heritage": "4",
+    "name": "Central Catholic Library",
+    "note": "Dublin City Council, Record of Protected Structures (2010), no. 5172",
+    "opening_hours:signed": "no",
+    "phone": "+353 1 676 1264",
+    "religion": "christian",
+    "website": "https://www.catholiclibrary.ie/",
+    "wikidata": "Q618650",
+    "wikipedia": "en:Central Catholic Library"
+  }
+},
+{
+  "type": "way",
+  "id": 250946063,
+  "center": {
+    "lat": 53.3429565,
+    "lon": -6.2559948
+  },
+  "nodes": [
+    2572775881,
+    3192293570,
+    306517374,
+    3273917712,
+    3273917713,
+    3273917714,
+    3273917715,
+    3273917716,
+    3273917711,
+    2648528046,
+    2572775875,
+    2572775879,
+    2572775878,
+    2572775877,
+    2572775876,
+    2572775880,
+    2881948306,
+    2572775881
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "James Ussher Library",
+    "name:ga": "Leabharlann James Ussher",
+    "operator": "Trinity College Library",
+    "start_date": "2002",
+    "wikidata": "Q101140963"
+  }
+},
+{
+  "type": "way",
+  "id": 252387585,
+  "center": {
+    "lat": 53.3186926,
+    "lon": -6.3218108
+  },
+  "nodes": [
+    2584446932,
+    2584446933,
+    2584446934,
+    2584446935,
+    13260447273,
+    13260447274,
+    2584446936,
+    2584446937,
+    2584446938,
+    2584446939,
+    2584446932
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:postcode": "D12FK18",
+    "addr:street": "Percy French Road",
+    "alt_name": "Walkinstown Library",
+    "amenity": "library",
+    "building": "library",
+    "contact:facebook": "https://www.facebook.com/Walkinstownlibrary",
+    "email": "walkinstownlibrary@dublincity.ie",
+    "name": "Walkinstown Branch Library",
+    "note": "Check opening_hours",
+    "opening_hours": "Mo, We 13:00 - 20:00; Tu, Th 10:00 - 17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "phone": "+353 1 222 8890",
+    "polling_station": "yes",
+    "toilets": "yes",
+    "website": "https://www.dublincity.ie/libraries/find-library/walkinstown-library",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 279547945,
+  "center": {
+    "lat": 53.3904505,
+    "lon": -6.2650556
+  },
+  "nodes": [
+    2837705626,
+    2837705627,
+    2837705628,
+    2837705629,
+    2837705630,
+    2837705631,
+    2837705632,
+    2837705633,
+    2837705634,
+    2837705635,
+    2837705636,
+    2837705637,
+    2837705626
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Ballymun Road",
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "1",
+    "check_date": "2024-12-11",
+    "name": "Ballymun Library",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries"
+  }
+},
+{
+  "type": "way",
+  "id": 284449952,
+  "center": {
+    "lat": 53.3432871,
+    "lon": -6.2566426
+  },
+  "nodes": [
+    2885684759,
+    2648528059,
+    2881941690,
+    2881941691,
+    2881941692,
+    2881941693,
+    2881941696,
+    2881941695,
+    2881941694,
+    2881941687,
+    2881941688,
+    2881941689,
+    2881941686,
+    2881941682,
+    2881941685,
+    2881941684,
+    2881941683,
+    2881948305,
+    877892298,
+    2881941698,
+    2881941699,
+    2881941700,
+    2881941681,
+    2885684759
+  ],
+  "tags": {
+    "amenity": "library",
+    "building:part": "yes",
+    "name": "Lecky Library",
+    "name:ga": "Leabharlann Lecky",
+    "operator": "Trinity College Library",
+    "start_date": "1978",
+    "wikidata": "Q101138089"
+  }
+},
+{
+  "type": "way",
+  "id": 313838455,
+  "center": {
+    "lat": 53.3800370,
+    "lon": -6.1731401
+  },
+  "nodes": [
+    3198747184,
+    3198747195,
+    3198747190,
+    3198747194,
+    3198747193,
+    3198747204,
+    3198747200,
+    3198747187,
+    3198747186,
+    3198747180,
+    3198747184
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "name": "Raheny Library",
+    "opening_hours": "Mo-Th 08:00-20:00, Fr-Sa 10:00-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries/find-library/raheny-library"
+  }
+},
+{
+  "type": "way",
+  "id": 316377242,
+  "center": {
+    "lat": 53.3452111,
+    "lon": -6.2653115
+  },
+  "nodes": [
+    3224845475,
+    12980627422,
+    3224845496,
+    3224845494,
+    3224845490,
+    3224845491,
+    3224845492,
+    3224845486,
+    3224845485,
+    3224845481,
+    3224845482,
+    3224845476,
+    3224845475
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "amenity": "library",
+    "architect": "O'Donnell + Tuomey",
+    "building": "yes",
+    "contact:facebook": "https://www.facebook.com/NationalLibraryofIreland/",
+    "contact:instagram": "https://www.instagram.com/nationallibraryofireland/",
+    "name": "National Photographic Archive",
+    "opening_hours": "Mo-Su 10:00-16:00",
+    "website": "https://www.nli.ie/collections/our-collections/photographs/",
+    "wheelchair": "yes",
+    "wikidata": "Q15261141",
+    "wikipedia": "en:National Photographic Archive"
+  }
+},
+{
+  "type": "way",
+  "id": 318100769,
+  "center": {
+    "lat": 53.2929102,
+    "lon": -6.1317782
+  },
+  "nodes": [
+    7661086941,
+    7661086936,
+    7661086942,
+    3244746126,
+    3244746128,
+    3356645254,
+    7661086935,
+    7661086938,
+    7661086940,
+    7661086939,
+    7661086941
+  ],
+  "tags": {
+    "addr:city": "Dún Laoghaire",
+    "addr:housename": "dlr LexIcon",
+    "addr:postcode": "A96 H283",
+    "addr:street": "Haigh Terrace",
+    "alt_name": "Dún Laoghaire Public Library",
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "5",
+    "check_date": "2026-11-27",
+    "drinking_water:refill": "yes",
+    "drinking_water:refill:network": "Refill Ireland",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "level": "4",
+    "name": "dlr LexIcon",
+    "name:en": "dlr LexIcon",
+    "opening_hours": "Mo-Th 09:30-20:00; Fr-Sa 09:30-17:00; Su off",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "phone": "+353 1 280 1147",
+    "website": "https://libraries.dlrcoco.ie/dun-laoghaire-lexicon",
+    "wheelchair": "yes",
+    "wikidata": "Q18646116",
+    "wikimedia_commons": "Category:DLR Lexicon",
+    "wikipedia": "en:DLR Lexicon"
+  }
+},
+{
+  "type": "way",
+  "id": 320856653,
+  "center": {
+    "lat": 53.2906168,
+    "lon": -6.2992403
+  },
+  "nodes": [
+    3275076291,
+    13670088396,
+    3275076293,
+    13671866303,
+    13671856994,
+    4858952940,
+    13671866309,
+    13671866308,
+    13671866305,
+    4858952939,
+    4858952938,
+    4858952937,
+    8340301174,
+    13671866306,
+    13670088395,
+    3275076291
+  ],
+  "tags": {
+    "access": "permissive",
+    "addr:housenumber": "54",
+    "addr:postcode": "D14VY33",
+    "addr:street": "Orchardstown Avenue",
+    "amenity": "library",
+    "architect:2010": "Box Architects",
+    "building": "library",
+    "email": "ballyroan@sdublincoco.ie",
+    "name": "Ballyroan Library",
+    "name:en": "Ballyroan Library",
+    "name:ga": "Leabharlann Bhaile Uí Ruáin",
+    "opening_hours": "Mo-Th 09:45-20:00, Fr-Sa 09:45-16:30",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "phone": "+353 1 494 1900",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/join-library-login/find-a-library/ballyroan/",
+    "year_of_construction": "~1970s",
+    "year_of_construction:rebuilt": "2010"
+  }
+},
+{
+  "type": "way",
+  "id": 320856654,
+  "center": {
+    "lat": 53.3474815,
+    "lon": -6.4523155
+  },
+  "nodes": [
+    3275076298,
+    3275076297,
+    1834500348,
+    127835778,
+    3275076295,
+    3275076298
+  ],
+  "tags": {
+    "addr:city": "Lucan",
+    "addr:housename": "Lucan Shopping Centre,",
+    "addr:postcode": "K78 V295",
+    "addr:street": "Adamstown Road",
+    "alt_name": "South Dublin Library",
+    "amenity": "library",
+    "name": "Lucan Library",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/"
+  }
+},
+{
+  "type": "way",
+  "id": 320856655,
+  "center": {
+    "lat": 53.2813930,
+    "lon": -6.2932394
+  },
+  "nodes": [
+    3275076282,
+    3275076284,
+    3275076285,
+    3275076288,
+    3275076289,
+    3275076286,
+    3275076287,
+    3275076283,
+    3275076282
+  ],
+  "tags": {
+    "addr:street": "Taylors Lane",
+    "alt_name": "South Dublin Library",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Whitechurch Library",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 336872662,
+  "center": {
+    "lat": 53.3558427,
+    "lon": -6.3657630
+  },
+  "nodes": [
+    3439561750,
+    3439561751,
+    3439561749,
+    3439561748,
+    3439561750
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Mill Lane",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Palmerstown Library",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/",
+    "wheelchair": "no"
+  }
+},
+{
+  "type": "way",
+  "id": 339091198,
+  "center": {
+    "lat": 53.3571601,
+    "lon": -6.2460693
+  },
+  "nodes": [
+    3462805926,
+    3462805927,
+    3462805928,
+    3462805929,
+    3462805926
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:street": "Charleville Mall",
+    "amenity": "library",
+    "building": "yes",
+    "name": "Charleville Mall Library",
+    "opening_hours": "Mo-Sa 10:00-13:00,13:45-17:00",
+    "operator": "Dublin City Council",
+    "operator:en": "Dublin City Council",
+    "operator:ga": "Comhairle Cathrach Bhaile Átha Cliath",
+    "operator:type": "government",
+    "operator:wikidata": "Q4810766",
+    "operator:wikipedia": "en:Dublin City Council",
+    "website": "https://www.dublincity.ie/residential/libraries",
+    "wikidata": "Q55049794",
+    "wikimedia_commons": "Category:Charleville Mall Library"
+  }
+},
+{
+  "type": "way",
+  "id": 351612115,
+  "center": {
+    "lat": 53.4623495,
+    "lon": -6.2292688
+  },
+  "nodes": [
+    6112924779,
+    3574254896,
+    300116073,
+    300116074,
+    3574254897,
+    12707861565,
+    6112924779
+  ],
+  "tags": {
+    "addr:city": "Swords",
+    "addr:housename": "Swords Shopping Centre",
+    "addr:postcode": "K67 YP79",
+    "addr:street": "Rathbeale Road",
+    "amenity": "library",
+    "building": "public",
+    "email": "swordslibrary@fingal.ie",
+    "internet_access": "wlan",
+    "name": "Swords Library",
+    "opening_hours": "Mo-Th 09:45-20:00; Fr,Sa 09:45-13:00,13:45-17:00; Su off",
+    "operator": "Fingal County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q5450180",
+    "operator:wikipedia": "en:Fingal County Council",
+    "phone": "+353 1 8905894",
+    "source": "Swords Library Website",
+    "website": "https://www.fingal.ie/fingallibraries",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 360511275,
+  "center": {
+    "lat": 53.3720610,
+    "lon": -6.2538124
+  },
+  "nodes": [
+    3650420742,
+    13180599108,
+    1696924066,
+    12849415729,
+    14376955269,
+    12849415730,
+    14376955270,
+    1696924059,
+    12849415728,
+    11818443755,
+    13180599102,
+    5413080933,
+    1455471855,
+    3650420742
+  ],
+  "tags": {
+    "addr:city": "Dublin",
+    "addr:housename": "Block G",
+    "addr:postcode": "D09 AW21",
+    "addr:street": "Drumcondra Road Upper",
+    "amenity": "library",
+    "building": "university",
+    "building:levels": "5",
+    "name": "G Block - Cregan Library",
+    "name:en": "G Block - Cregan Library",
+    "name:ga": "Bloc G - Teabharlan Uí Chriagáin",
+    "operator": "Dublin City University",
+    "ref": "G"
+  }
+},
+{
+  "type": "way",
+  "id": 421157376,
+  "center": {
+    "lat": 53.3900405,
+    "lon": -6.2954394
+  },
+  "nodes": [
+    4209736595,
+    4209736632,
+    4209736596,
+    4209736597,
+    14325710468,
+    4209736598,
+    4209736595
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 584064980,
+  "center": {
+    "lat": 53.3968052,
+    "lon": -6.1257376
+  },
+  "nodes": [
+    5583517498,
+    5587029647,
+    5587029648,
+    5583517499,
+    5583517500,
+    5583517501,
+    5583517502,
+    5583517503,
+    5583517504,
+    5583517505,
+    5583517506,
+    5583517507,
+    5587029650,
+    5587029652,
+    5587029651,
+    5587029649,
+    5583517498
+  ],
+  "tags": {
+    "addr:postcode": "D13 Y304",
+    "addr:street": "The Mall",
+    "amenity": "library",
+    "building": "yes",
+    "description": "Library and local area offices for Fingal County Council",
+    "email": "baldoylelibrary@fingal.ie",
+    "name": "Baldoyle Library",
+    "opening_hours": "Mo-Th 09:45-20:00; Fr,Sa 09:45-17:00",
+    "operator": "Fingal County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q5450180",
+    "operator:wikipedia": "en:Fingal County Council",
+    "phone": "+353 1 890 6793",
+    "website": "https://www.fingal.ie/fingallibraries",
+    "wheelchair": "yes"
+  }
+},
+{
+  "type": "way",
+  "id": 649641667,
+  "center": {
+    "lat": 53.4505705,
+    "lon": -6.1523708
+  },
+  "nodes": [
+    6096247797,
+    6096247799,
+    6096247800,
+    6096247801,
+    12513997991,
+    12513997990,
+    12513997992,
+    12513997996,
+    12513997994,
+    3517675105,
+    5696836881,
+    12608582109,
+    3517675166,
+    6096247821,
+    6096247797
+  ],
+  "tags": {
+    "addr:city": "Malahide",
+    "addr:street": "The Mall",
+    "amenity": "library",
+    "building": "yes",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Malahide Library",
+    "opening_hours": "Mo-Th 09:45-20:00, Fr-Sa 09:45-13:30, 13:45-17:00",
+    "operator": "Fingal County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q5450180",
+    "operator:wikipedia": "en:Fingal County Council",
+    "website": "https://www.fingal.ie/fingallibraries",
+    "wikidata": "Q56260808"
+  }
+},
+{
+  "type": "way",
+  "id": 823912637,
+  "center": {
+    "lat": 53.2598356,
+    "lon": -6.1495560
+  },
+  "nodes": [
+    7692473071,
+    7692473072,
+    7692473073,
+    7692473074,
+    7692473075,
+    7692473076,
+    7692473077,
+    7923783350,
+    7923783348,
+    7923783347,
+    7923783349,
+    7692473080,
+    7692473071
+  ],
+  "tags": {
+    "addr:city": "Cabinteely",
+    "addr:street": "Old Bray Road",
+    "amenity": "library",
+    "building": "yes",
+    "check_date": "2026-07-31",
+    "check_date:opening_hours": "2026-07-31",
+    "name": "Cabinteely Library",
+    "opening_hours": "Mo, We, Fr 09:30-17:00; Tu, Th 13:15-20:00",
+    "operator": "Dun Laoghaire-Rathdown County Council",
+    "operator:en": "Dun Laoghaire-Rathdown County Council",
+    "operator:ga": "Comhairle Contae Dhún Laoghaire-Ráth an Dúin",
+    "operator:type": "government",
+    "operator:website": "https://www.dlrcoco.ie/",
+    "operator:wikidata": "Q5320425",
+    "operator:wikipedia": "en:Dún Laoghaire–Rathdown County Council",
+    "toilets:wheelchair": "yes",
+    "website": "https://libraries.dlrcoco.ie/cabinteely-library",
+    "wheelchair": "yes",
+    "wheelchair:description": "wheelchair accessible toilet and good ramps"
+  }
+},
+{
+  "type": "way",
+  "id": 938142251,
+  "center": {
+    "lat": 53.3445903,
+    "lon": -6.3947972
+  },
+  "nodes": [
+    8691263453,
+    9288827829,
+    8691263454,
+    8691263455,
+    8691263457,
+    11037883852,
+    11037883851,
+    11037883850,
+    11037883849,
+    8691263458,
+    11037883848,
+    11037883847,
+    8691263459,
+    8691263460,
+    8691263453
+  ],
+  "tags": {
+    "addr:street": "Collinstown Road",
+    "amenity": "library",
+    "building": "yes",
+    "name": "North Clondalkin Library",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/"
+  }
+},
+{
+  "type": "way",
+  "id": 1014450136,
+  "center": {
+    "lat": 53.2940401,
+    "lon": -6.3427488
+  },
+  "nodes": [
+    9359271809,
+    9359271810,
+    9359271811,
+    9359271812,
+    9359271809
+  ],
+  "tags": {
+    "addr:street": "Castletymon Road",
+    "amenity": "library",
+    "building": "yes",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "Castetymon Library",
+    "operator": "South Dublin County Council",
+    "operator:type": "public"
+  }
+},
+{
+  "type": "way",
+  "id": 1316674037,
+  "center": {
+    "lat": 53.3717973,
+    "lon": -6.2492562
+  },
+  "nodes": [
+    3648617782,
+    12186174490,
+    12259590007,
+    12259590006,
+    3648617782
+  ],
+  "tags": {
+    "amenity": "library",
+    "indoor": "room",
+    "level": "0;1",
+    "name": "Woodlock Hall",
+    "operator": "Dublin City University",
+    "ref": "SG03"
+  }
+},
+{
+  "type": "way",
+  "id": 1340166154,
+  "center": {
+    "lat": 53.3907655,
+    "lon": -6.3911951
+  },
+  "nodes": [
+    12396809405,
+    1532667323,
+    1532667328,
+    1532667320,
+    27474127,
+    12396809413,
+    27474128,
+    12396809412,
+    12396809411,
+    1532667316,
+    12396809402,
+    12396809405
+  ],
+  "tags": {
+    "addr:housename": "The Civic Centre,",
+    "addr:postcode": "D15 RY73",
+    "addr:street": "Blanchardstown Centre",
+    "amenity": "library",
+    "building": "public",
+    "building:levels": "2",
+    "email": "blanchref@fingalcoco.ie",
+    "name": "Blanchardstown Library",
+    "opening_hours": "Mo-Th 09:45-21:00; Fr,Sa 09:45-17:00",
+    "operator": "Fingal County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q5450180",
+    "operator:wikipedia": "en:Fingal County Council",
+    "phone": "+353 1 890 5563",
+    "roof:levels": "0",
+    "website": "https://www.fingal.ie/fingallibraries",
+    "wheelchair": "yes",
+    "wikidata": "Q56260812"
+  }
+},
+{
+  "type": "way",
+  "id": 1536218127,
+  "center": {
+    "lat": 53.3300033,
+    "lon": -6.3170637
+  },
+  "nodes": [
+    13995293301,
+    13995293302,
+    13995293303,
+    13995293304,
+    13995293305,
+    13995293306,
+    13995293307,
+    13995293308,
+    13995293309,
+    13995293310,
+    13995293311,
+    2894551860,
+    2894551887,
+    13995293301
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "customers",
+    "layer": "1",
+    "name": "infant school libary"
+  }
+},
+{
+  "type": "way",
+  "id": 1576511467,
+  "center": {
+    "lat": 53.2894015,
+    "lon": -6.1965242
+  },
+  "nodes": [
+    14358242043,
+    14358242044,
+    14358242045,
+    14358242046,
+    14358242047,
+    14358242057,
+    14358242048,
+    14358242049,
+    14358242050,
+    14358242043
+  ],
+  "tags": {
+    "amenity": "library",
+    "building": "yes",
+    "internet_access": "yes",
+    "name": "Stillorgan Library",
+    "website": "https://libraries.dlrcoco.ie/stillorgan-library"
+  }
+},
+{
+  "type": "relation",
+  "id": 18694340,
+  "center": {
+    "lat": 53.2883916,
+    "lon": -6.3734265
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 183658074,
+      "role": "outer"
+    },
+    {
+      "type": "way",
+      "ref": 698895592,
+      "role": "outer"
+    },
+    {
+      "type": "way",
+      "ref": 698895590,
+      "role": "outer"
+    },
+    {
+      "type": "way",
+      "ref": 1359237576,
+      "role": "outer"
+    },
+    {
+      "type": "way",
+      "ref": 698895593,
+      "role": "outer"
+    }
+  ],
+  "tags": {
+    "access": "permissive",
+    "addr:postcode": "D24 A3EX",
+    "addr:street": "Library Square",
+    "amenity": "library",
+    "building": "yes",
+    "building:levels": "5;2;1;3",
+    "check_date": "2025-02-04",
+    "email": "talib@sdublincoco.ie",
+    "landuse": "library",
+    "name": "County Library, Tallaght",
+    "opening_hours": "Mo-Th 09:45-20:00, Fr-Sa 09:45-16:30",
+    "operator": "South Dublin County Council",
+    "operator:type": "council",
+    "operator:wikidata": "Q7567084",
+    "operator:wikipedia": "en:South Dublin County Council",
+    "phone": "+353 1 462 0073",
+    "source": "Bing",
+    "type": "multipolygon",
+    "website": "https://www.sdcc.ie/en/services/sport-and-recreation/libraries/",
+    "wheelchair": "yes"
+  }
+}
+
+  ]
+}

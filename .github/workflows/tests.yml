@@ -59,6 +59,7 @@ jobs:
           docker compose exec -T web /usr/local/bin/python manage.py migrate --noinput
           docker compose exec -T web /usr/local/bin/python manage.py import_administrative_areas --snapshot --repair-invalid
           docker compose exec -T web /usr/local/bin/python manage.py import_libraries --snapshot
+          docker compose exec -T web /usr/local/bin/python manage.py import_library_hours --snapshot
           docker compose exec -T web /usr/local/bin/python manage.py import_cafes --snapshot
 
       - name: Wait for the site through Nginx

@@ -2,6 +2,7 @@
  * Study-space markers and popups. All record text is inserted with textContent,
  * never parsed as HTML, so names or addresses cannot inject markup into the page.
  */
+import {openingText} from "./hours.js";
 
 export const SPACE_TYPES = {
     library: {label: "Library", letter: "L"},
@@ -148,6 +149,12 @@ function buildPopup(space) {
     if (space.distance_m !== undefined) {
         // distance_m is calculated by PostGIS. The browser only formats it.
         appendElement(popup, "p", `Distance: ${formatDistance(space.distance_m)}`).className = "popup-distance";
+    }
+    const hours = openingText(space);
+    appendElement(popup, "p", hours.text).className = `result-hours result-hours--${hours.state}`;
+    if (space.opening_hours) {
+        // The hours as the source writes them, so a visitor can check them.
+        appendElement(popup, "p", `Hours: ${space.opening_hours}`).className = "popup-note";
     }
 
     if (showsFacilities(space)) {

@@ -56,7 +56,7 @@ class NearbyTests(APITestCase):
         make_space("Seated Cafe", ORIGIN_LAT + 0.01, indoor_seating=True)
 
     def test_results_are_ordered_with_distances_in_metres(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):  # the search, then every result's opening periods in one query
             response = self.client.get(search(NEARBY_URL, radius=2000))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
@@ -138,7 +138,7 @@ class NearestTests(APITestCase):
         make_space("Seated Cafe", ORIGIN_LAT + 0.01, indoor_seating=True)
 
     def test_nearest_with_distance(self):
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):  # the search, then the result's opening periods
             response = self.client.get(search(NEAREST_URL))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["name"], "Unknown-Seat Cafe")

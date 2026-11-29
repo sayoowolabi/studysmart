@@ -22,6 +22,10 @@ erDiagram
         boolean facility_import_locked
         text facility_verification_notes
         timestamptz facility_verified_at
+        text opening_hours "OpenStreetMap format; empty when not recorded"
+        varchar opening_hours_source
+        boolean opening_hours_locked
+        boolean hours_known "set on save from opening_hours"
         varchar source_dataset "unique with source_id"
         varchar source_id "unique with source_dataset"
         varchar source_kind "official, osm, manual or demo"
@@ -47,6 +51,14 @@ erDiagram
         timestamptz imported_at
     }
     AdministrativeArea ||..o{ StudySpace : "contains (spatial, ST_CoveredBy; no foreign key)"
+    StudySpace ||--o{ OpeningPeriod : "opening_periods"
+    OpeningPeriod {
+        bigint id PK
+        bigint space_id FK "cascade delete"
+        smallint weekday "0 Monday to 6 Sunday"
+        smallint opens "minutes after midnight"
+        smallint closes "minutes after midnight, up to 1440"
+    }
     SyncRun {
         bigint id PK
         varchar dataset "dcc-libraries, osm-cafes or dcc-administrative-areas"
@@ -81,6 +93,10 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 | `facility_import_locked` | boolean | When true, imports do not change the five facilities |
 | `facility_verification_notes` | text | Required while the lock is on |
 | `facility_verified_at` | timestamptz | Set automatically when an administrator changes a facility |
+| `opening_hours` | text | The hours in OpenStreetMap's format, from the café's OSM tag or a matched OSM library; empty when not recorded |
+| `opening_hours_source` | varchar | Where the hours came from: the OSM element, or a web page and date for hours checked by an administrator |
+| `opening_hours_locked` | boolean | When true, imports do not change the hours; requires `opening_hours_source` |
+| `hours_known` | boolean | Set by `save()`: true when `opening_hours` could be read. False means unknown, never closed |
 | provenance fields | see below | |
 
 **AdministrativeArea**: one row per Dublin City Council administrative area (five in the current data).
@@ -105,9 +121,11 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 | `source_attributes` | The original source record, unchanged (CSV columns or OSM tags), plus any geometry-repair record |
 | `imported_at` | When an import last created or changed the row |
 
+**OpeningPeriod**: one row per opening period per weekday, rebuilt by `StudySpace.save()` whenever `opening_hours` changes (in the same transaction). For example `Mo-Fr 09:00-17:00` becomes five rows with `opens = 540` and `closes = 1020`. A period past midnight, such as `18:00-02:00`, becomes two rows, one on each day. The open-now filter asks PostgreSQL whether a row covers the current weekday and minute (`EXISTS`), so it runs in the database before `ORDER BY` and `LIMIT`. The raw text stays the source of truth, so the rows can always be rebuilt.
+
 ### Relationships
 
-There is **no foreign key** between `StudySpace` and `AdministrativeArea`. Which area contains a study space is a spatial relationship, computed with `ST_CoveredBy` when the area coverage endpoint is called. This keeps counts correct after any import or edit, with no stored value to go stale. A point exactly on a shared boundary is counted in both areas.
+`OpeningPeriod` belongs to one `StudySpace` (foreign key, deleted with it). There is **no foreign key** between `StudySpace` and `AdministrativeArea`. Which area contains a study space is a spatial relationship, computed with `ST_CoveredBy` when the area coverage endpoint is called. This keeps counts correct after any import or edit, with no stored value to go stale. A point exactly on a shared boundary is counted in both areas.
 
 ## Coordinate reference systems
 
@@ -127,6 +145,8 @@ Read from the running database (`pg_indexes`, `pg_constraint`):
 | `spaces_studyspace` | `spaces_studyspace_space_type_…` | B-tree on `space_type` | Type filter |
 | `spaces_studyspace` | `unique_study_space_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
 | `spaces_studyspace` | `valid_study_space_type` | Check | Only `library` or `cafe` |
+| `spaces_openingperiod` | `opening_space_day_idx` | B-tree on (`space_id`, `weekday`) | The open-now `EXISTS` check for each study space |
+| `spaces_openingperiod` | `opening_weekday_valid`, `opening_period_valid` | Check | `weekday` 0 to 6; `opens < closes <= 1440` |
 | `spaces_administrativearea` | `spaces_administrativearea_boundary_…_id` | GiST on `boundary` | Spatial index available to `ST_Intersects` and `ST_Covers` |
 | `spaces_administrativearea` | `unique_administrative_area_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
 | both | `…_pkey`; `…_source_srid_check` | Primary key; check `source_srid >= 0` | |

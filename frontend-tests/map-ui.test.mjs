@@ -362,16 +362,20 @@ async function run() {
 
     // The browser's own check of the manifest, icons and service worker. This replaces
     // Lighthouse's PWA audit, which Lighthouse removed in version 12.
-    // Chrome sometimes answers "Unable to fetch errors" while it is still reading the manifest, so ask again.
+    // Chrome answers "Unable to fetch errors" while it is still reading the manifest, so first
+    // wait until it has the manifest, then ask, trying again for up to 20 seconds.
     let installabilityErrors = null;
-    for (let attempt = 0; attempt < 10 && !installabilityErrors; attempt++) {
+    let lastProblem = "";
+    for (let attempt = 0; attempt < 20 && !installabilityErrors; attempt++) {
         try {
+            await send("Page.getAppManifest");
             ({installabilityErrors} = await send("Page.getInstallabilityErrors"));
-        } catch {
-            await sleep(500);
+        } catch (error) {
+            lastProblem = error.message;
+            await sleep(1000);
         }
     }
-    installabilityErrors ??= [{errorId: "Chrome did not report installability after 10 attempts"}];
+    installabilityErrors ??= [{errorId: `Chrome did not report installability within 20 s (${lastProblem})`}];
     check("the browser reports StudySmart as installable", installabilityErrors.length === 0,
         installabilityErrors.map((error) => error.errorId).join(", "));
     // The "Study spaces updated …" line follows the sync-status API. It is hidden until the
@@ -507,6 +511,20 @@ async function run() {
     check("reset restores 1 km, 10 results, both types and no facilities", await evaluate(`document.getElementById("radius-1000").checked
         && document.getElementById("result-size-10").checked
         && !document.querySelector('input[name="facility"]:checked')`) && await text("filter-summary") === "1.0 km · All types");
+
+    // Open now runs the search again with open_now=true, and every card shows an opening-hours line.
+    check("every card shows an opening-hours line", await evaluate(`[...document.querySelectorAll(".result-card")].every((card) =>
+        /^(Open until|Open 24 hours|Closes soon|Closed|Hours unknown)/.test(card.querySelector(".result-hours")?.textContent ?? ""))`));
+    await setChecked("open-now", true);
+    await waitFor(searchDone);
+    await sleep(300);
+    const openApi = await api(`/api/spaces/nearby/?lat=${TCD.lat}&lng=${TCD.lng}&radius=1000&open_now=true`);
+    const openCards = await cards();
+    check("open now runs the search again and matches the API", openCards.length === Math.min(10, openApi.length)
+        && openCards.every((card, i) => card.id === openApi[i].id) && (await text("filter-summary")).includes("Open now"),
+        `${openCards.length} cards, API ${openApi.length}`);
+    await click("reset-filters");
+    await waitFor(summaryStartsWith(`Showing 10 of ${nearbyTcd.length}`));
 
     // UCD shows the coverage note, the empty state, the nearest match and a wider radius.
     await chooseCampus("ucd-belfield");

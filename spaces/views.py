@@ -1,7 +1,7 @@
 import json
 
 from django.db import DatabaseError
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
@@ -15,7 +15,8 @@ from rest_framework.views import APIView
 
 from . import pwa
 from .sync import sync_status
-from .models import FACILITY_FIELDS, StudySpace
+from .models import FACILITY_FIELDS, OpeningPeriod, StudySpace
+from .opening_hours import dublin_now
 from .pagination import StudySpacePagination
 from .serializers import (
     NearbyQuerySerializer, PointQuerySerializer, StudySpaceDistanceSerializer,
@@ -139,12 +140,31 @@ def valid_space_type(params, name):
     return value
 
 
+def open_now_filter(queryset, now):
+    """
+    Spaces open at this moment in Dublin, plus spaces whose hours are unknown. Unknown is
+    never treated as closed, so only spaces known to be closed are left out. PostgreSQL
+    checks for an OpeningPeriod row covering this weekday and minute.
+    """
+    minute = now.hour * 60 + now.minute
+    open_period = OpeningPeriod.objects.filter(
+        space=OuterRef("pk"), weekday=now.weekday(), opens__lte=minute, closes__gt=minute,
+    )
+    return queryset.annotate(is_open=Exists(open_period)).filter(Q(hours_known=False) | Q(is_open=True))
+
+
 def filter_study_spaces(queryset, params):
     """
-    Apply ?type= and tri-state facility filters, rejecting unrecognised values.
+    Apply ?type=, tri-state facility and ?open_now= filters, rejecting unrecognised values.
     ?facilities_apply_to=<type> limits the facility filters to that type. Other types
     are returned whatever their facilities. The map page uses this for cafés.
     """
+    open_now = params.get("open_now")
+    if open_now is not None:
+        if open_now.lower() not in {"true", "false"}:
+            raise ValidationError({"open_now": ["Use true or false."]})
+        if open_now.lower() == "true":
+            queryset = open_now_filter(queryset, dublin_now())
     space_type = valid_space_type(params, "type")
     if space_type is not None:
         queryset = queryset.filter(space_type=space_type)
@@ -172,7 +192,8 @@ def filter_study_spaces(queryset, params):
 class StudySpaceViewSet(viewsets.ModelViewSet):
     """Anyone can read. Writes need the matching Django model permission."""
 
-    queryset = StudySpace.objects.all()
+    # The opening periods come in one extra query, for each record's open or closed status.
+    queryset = StudySpace.objects.prefetch_related("opening_periods")
     serializer_class = StudySpaceSerializer
     pagination_class = StudySpacePagination  # Applies to the list action only.
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
@@ -182,6 +203,10 @@ class StudySpaceViewSet(viewsets.ModelViewSet):
         if self.action in {"list", "nearby", "nearest"}:
             queryset = filter_study_spaces(queryset, self.request.query_params)
         return queryset
+
+    def get_serializer_context(self):
+        # One moment for the whole response, so every record's status is worked out at the same time.
+        return {**super().get_serializer_context(), "now": dublin_now()}
 
     def perform_destroy(self, instance):
         if instance.is_imported:
@@ -199,7 +224,7 @@ class StudySpaceViewSet(viewsets.ModelViewSet):
         query = self.validated_query(NearbyQuerySerializer)
         point = search_point(query["lat"], query["lng"])
         spaces = spaces_within(self.get_queryset(), point, query["radius"])
-        return Response(StudySpaceDistanceSerializer(spaces, many=True).data)
+        return Response(StudySpaceDistanceSerializer(spaces, many=True, context=self.get_serializer_context()).data)
 
     @action(detail=False)
     def nearest(self, request):
@@ -208,7 +233,7 @@ class StudySpaceViewSet(viewsets.ModelViewSet):
         space = nearest_space(self.get_queryset(), search_point(query["lat"], query["lng"]))
         if space is None:
             raise NotFound("No study space matches these filters.")
-        return Response(StudySpaceNearestSerializer(space).data)
+        return Response(StudySpaceNearestSerializer(space, context=self.get_serializer_context()).data)
 
 
 class AreaCoverageView(APIView):

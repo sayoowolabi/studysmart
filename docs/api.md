@@ -94,7 +94,10 @@ Every study-space endpoint returns objects with these fields:
   "source_url": "https://www.openstreetmap.org/way/970119309",
   "source_licence": "Open Database Licence (ODbL) 1.0; OpenStreetMap contributors",
   "source_retrieved_at": "2026-10-27T12:23:13.194166Z",
-  "imported_at": "2026-10-29T18:39:26.818066Z"
+  "imported_at": "2026-10-29T18:39:26.818066Z",
+  "opening_hours": "Mo-Fr 07:30-17:00; Sa,Su 09:00-17:00",
+  "opening_hours_source": "https://www.openstreetmap.org/way/970119309",
+  "opening_status": {"open": true, "closes_at": "2026-11-30T17:00:00+00:00", "opens_at": null}
 }
 ```
 
@@ -106,6 +109,8 @@ Every study-space endpoint returns objects with these fields:
 | `indoor_seating`, `outdoor_seating`, `has_wifi`, `has_outlets`, `laptop_allowed` | `true` confirmed, `false` confirmed absent, `null` **unknown** |
 | `facility_import_locked`, `facility_verified_at` | Read-only; set when facilities are corrected |
 | `source_*`, `imported_at` | Read-only provenance and attribution |
+| `opening_hours`, `opening_hours_source` | Read-only. The hours in OpenStreetMap's `opening_hours` format, and where they came from. Empty when not recorded. They are changed by the imports or in the admin, not through the API |
+| `opening_status` | Read-only, worked out for the moment of the request in Dublin time. `open` is `true`, `false`, or `null` when the hours are unknown or cannot be read. `closes_at` is when an open place next closes (`null` if it never closes, as for 24/7). `opens_at` is when a closed place next opens within a week. Both are ISO 8601 with the Dublin offset |
 
 The search endpoints add `distance_m` (metres, one decimal place). The raw `source_attributes` are not exposed.
 
@@ -120,6 +125,7 @@ Lists study spaces, ordered by name, 100 per page (see [Pagination and rate limi
 | `type` | `library`, `cafe` | Only that type |
 | `indoor_seating`, `outdoor_seating`, `has_wifi`, `has_outlets`, `laptop_allowed` | `true`, `false`, `unknown` (case-insensitive) | `true` matches only confirmed values; `unknown` matches only unknown |
 | `facilities_apply_to` | `library`, `cafe` | Applies the facility filters to that type only; other types are returned whatever their facilities. Without it, facility filters apply to every type. No effect without a facility filter |
+| `open_now` | `true`, `false` | `true` leaves out spaces that are **known to be closed** at this moment in Dublin. Spaces whose hours are unknown are kept, so unknown is never treated as closed. PostgreSQL checks for an `OpeningPeriod` row covering the current weekday and minute, before ordering and `LIMIT`, so `nearest` finds the nearest space that is not closed |
 
 Filters combine with AND. The map page sends `facilities_apply_to=cafe`, so its café filters never remove libraries: `GET /api/spaces/?indoor_seating=true&facilities_apply_to=cafe` returns the cafés with confirmed indoor seating plus every library. Example: `GET /api/spaces/?type=cafe&indoor_seating=true` returns the 91 cafés with confirmed indoor seating.
 
@@ -140,7 +146,7 @@ Study spaces within a radius of a point, nearest first. PostGIS: `ST_DistanceSph
 | `lat` | yes | −90 to 90, finite |
 | `lng` | yes | −180 to 180, finite |
 | `radius` | yes | Metres, greater than 0, at most 10,000 |
-| `type` and facility filters | no | As for `/api/spaces/` |
+| `type`, facility and `open_now` filters | no | As for `/api/spaces/` |
 
 `GET /api/spaces/nearby/?lat=53.34371&lng=-6.25443&radius=300&type=cafe&indoor_seating=true` (Trinity College Dublin; 12 results, first shown):
 
@@ -341,7 +347,7 @@ Validation errors use DRF's standard shape, `{"field": ["message"]}`; other erro
 | 400 | Missing or invalid search parameters | `{"lat": ["This field is required."], "lng": ["This field is required."], "radius": ["This field is required."]}` |
 | 400 | Radius out of range | `{"radius": ["Must be greater than 0 metres."]}` or `{"radius": ["Ensure this value is less than or equal to 10000."]}` |
 | 400 | Coordinates out of range | `{"lat": ["Ensure this value is less than or equal to 90."]}` |
-| 400 | Unknown type or filter value | `{"type": ["Use one of: library, cafe."]}`, `{"indoor_seating": ["Use true, false or unknown."]}` |
+| 400 | Unknown type or filter value | `{"type": ["Use one of: library, cafe."]}`, `{"indoor_seating": ["Use true, false or unknown."]}`, `{"open_now": ["Use true or false."]}` |
 | 400 | Invalid write | `{"space_type": ["\"university\" is not a valid choice."], "latitude": ["Ensure this value is less than or equal to 90."], "has_wifi": ["Must be a valid boolean."]}` |
 | 400 | Facility change without evidence | `{"facility_verification_notes": ["Explain the evidence for protected facility values."]}` |
 | 400 | Changing a source-owned field of an imported record | `{"name": ["This value comes from osm-cafes and would be overwritten by the next import."]}` |

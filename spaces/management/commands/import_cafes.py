@@ -48,6 +48,7 @@ class Command(SourceImportCommand):
             raise ValueError("Missing representative centre coordinates.")
         location = source_point(coordinates.get("lon"), coordinates.get("lat"))
         facilities, issues = parse_facilities(tags)
+        opening_hours = tags.get("opening_hours", "").strip()
         address_parts = [
             " ".join(tags[key] for key in ("addr:housenumber", "addr:street") if tags.get(key)),
             tags.get("addr:city", ""), tags.get("addr:postcode", ""),
@@ -59,6 +60,8 @@ class Command(SourceImportCommand):
             "location_method": "source_point" if element_type == "node" else "osm_center",
             "address": ", ".join(part for part in address_parts if part),
             "description": tags.get("description", ""),
+            "opening_hours": opening_hours,
+            "opening_hours_source": f"https://www.openstreetmap.org/{element_type}/{element_id}" if opening_hours else "",
             "source_attributes": {"tags": tags, "osm_type": element_type, "osm_id": element_id},
             **facilities,
         }, issues

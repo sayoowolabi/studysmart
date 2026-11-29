@@ -15,6 +15,7 @@ class StudySpaceSerializer(serializers.ModelSerializer):
     # Sent as plain numbers. validate() combines them into one EPSG:4326 Point.
     latitude = serializers.FloatField(source="location.y", min_value=-90, max_value=90)
     longitude = serializers.FloatField(source="location.x", min_value=-180, max_value=180)
+    opening_status = serializers.SerializerMethodField()
 
     class Meta:
         model = StudySpace
@@ -24,12 +25,23 @@ class StudySpaceSerializer(serializers.ModelSerializer):
             "facility_import_locked", "facility_verification_notes", "facility_verified_at",
             "source_dataset", "source_id", "source_kind", "source_url", "source_licence",
             "source_retrieved_at", "imported_at",
+            "opening_hours", "opening_hours_source", "opening_status",
         ]
         read_only_fields = [
             "location_method", "facility_import_locked", "facility_verified_at",
             "source_dataset", "source_id", "source_kind", "source_url", "source_licence",
             "source_retrieved_at", "imported_at",
+            # Hours come from the sources, or from an administrator in the admin.
+            "opening_hours", "opening_hours_source",
         ]
+
+    def get_opening_status(self, space):
+        """
+        {"open": true, false or null when unknown, "closes_at": ..., "opens_at": ...}.
+        The two times are ISO 8601 in Dublin time, or null.
+        """
+        status = space.opening_status(self.context.get("now"))
+        return {key: value.isoformat() if hasattr(value, "isoformat") else value for key, value in status.items()}
 
     def validate(self, attrs):
         if "location" in attrs:

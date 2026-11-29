@@ -21,6 +21,7 @@ SHELL_STATIC_FILES = (
     "spaces/js/api.js",
     "spaces/js/areas.js",
     "spaces/js/freshness.js",
+    "spaces/js/hours.js",
     "spaces/js/last-search.js",
     "spaces/js/map.js",
     "spaces/js/markers.js",
