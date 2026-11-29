@@ -32,6 +32,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - Three ways to choose a starting point: a **university campus** (eight campuses, coordinates taken from OpenStreetMap), **"Use my location"** (browser geolocation) or **"Pick on map"** (tap a point or a study-space marker).
 - Automatic search: the **10 nearest matches** (or 25 or 50, chosen under *Results shown*) appear as numbered result cards linked to numbered map markers. Clicking a card or a marker highlights both. The summary states the total, for example "Showing 10 of 250 nearby study spaces (within 1.0 km)", and a line below names the areas involved, for example "You're in South East; this search also reaches Central."
 - Filters: distance (500 m – 5 km), number of results, type (libraries, cafés) and, under *Filter cafés*, **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
+- **Opening hours and an Open now filter**: cards and popups say "Open until 18:00", "Closes soon", "Closed · opens Tue 09:00" or "Hours unknown", worked out in Dublin time. *Open now* hides places known to be closed and keeps places whose hours are unknown. Café hours come from OpenStreetMap. Library hours come from OpenStreetMap's own library records, matched to the council's libraries by PostGIS (22 of 24 matched, 14 with readable hours on 29 November 2026).
 - Fallbacks when nothing is within the radius: *Search a wider area* and *Show nearest match*.
 - Popups with address, distance and indoor seating, outdoor seating and Wi-Fi as Yes / No / **Unknown**, plus source and licence. Libraries show no facility list, because the library dataset records none.
 - Optional administrative-area boundary overlay and a table of **library and café counts per area**.
@@ -171,7 +172,7 @@ Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind
    docker compose exec web /usr/local/bin/python manage.py sync_sources --snapshot
    ```
 
-   The three import commands can also run one at a time (`import_administrative_areas --repair-invalid`, `import_libraries`, `import_cafes`), live by default or with `--snapshot`. Add `--dry-run` to preview an import without saving.
+   The four import commands can also run one at a time, in this order (`import_administrative_areas --repair-invalid`, `import_libraries`, `import_library_hours`, `import_cafes`), live by default or with `--snapshot`. Add `--dry-run` to preview an import without saving.
 
 4. **Open the application**
 
@@ -222,8 +223,8 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, settings, page) against a separate PostGIS test database | 217 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 60 checks | `node frontend-tests/map-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, settings, page) against a separate PostGIS test database | 251 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 62 checks | `node frontend-tests/map-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
 [GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.
@@ -232,7 +233,7 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Method | URL | Purpose | Access |
 | --- | --- | --- | --- |
-| GET | `/api/spaces/` | List study spaces, with `type` and facility filters | Public |
+| GET | `/api/spaces/` | List study spaces, with `type`, facility and `open_now` filters | Public |
 | GET | `/api/spaces/{id}/` | One study space | Public |
 | POST | `/api/spaces/` | Create a study space | `add_studyspace` permission |
 | PATCH | `/api/spaces/{id}/` | Update a study space | `change_studyspace` permission |
@@ -252,7 +253,8 @@ Parameters, example requests and responses, validation rules and every error sta
 | --- | --- | --- |
 | Libraries | Dublin City Council, [Libraries DCC](https://data.smartdublin.ie/dataset/dublin-city-libraries) (Smart Dublin) | CC BY |
 | Administrative areas | Dublin City Council, [Administrative Areas DCC](https://data.smartdublin.ie/dataset/administrative-areas-dcc) | CC BY |
-| Cafés | © OpenStreetMap contributors, via the Overpass API | ODbL 1.0 |
+| Cafés, and café opening hours | © OpenStreetMap contributors, via the Overpass API | ODbL 1.0 |
+| Library opening hours | © OpenStreetMap contributors (library records matched to the council's libraries), via the Overpass API | ODbL 1.0 |
 | Campus starting points | © OpenStreetMap contributors (element IDs recorded in `spaces/universities.py`) | ODbL 1.0 |
 | Map tiles | © OpenStreetMap contributors, OpenStreetMap tile server | Attribution required; [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
 | Nunito font | The Nunito Project Authors (`spaces/static/spaces/fonts/OFL.txt`) | SIL Open Font License 1.1 |
@@ -271,6 +273,7 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 - Coverage is the Dublin City Council area only. UCD Belfield is outside it, so the app shows a coverage note for that campus.
 - The data is only as current as its sources: the council's library list was last reviewed in 2021, even though it is fetched nightly. Records that disappear from a source are not deleted automatically, so a café that closes stays until an administrator removes it. New library or area names need a reviewed entry in the identity maps in `data/` before they are imported. Some café positions are approximate centres of buildings (`location_method = osm_center`).
 - There is no "quiet environment" information in any source, so there is no such filter.
+- Opening hours are recorded for about a third of cafés and 14 of 24 libraries; the rest show "Hours unknown" and are never treated as closed. Public and school holidays are not taken into account, and hours that the parser cannot read fully (for example `sunrise-sunset` or `10:30+`) are treated as unknown. Results shown offline keep the open or closed status from when they were saved.
 
 **Application**
 

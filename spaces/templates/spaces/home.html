@@ -106,6 +106,18 @@
                         </div>
                     </fieldset>
 
+                    <fieldset class="filter-group" aria-describedby="open-now-help">
+                        <legend class="filter-legend">Opening hours</legend>
+                        <div class="chip-row">
+                            <input class="btn-check" type="checkbox" name="open_now" value="true" id="open-now">
+                            <label class="btn chip" for="open-now">Open now</label>
+                        </div>
+                        <p id="open-now-help" class="filter-help">
+                            Hides places that are closed right now. Places whose hours are not recorded stay
+                            on the map, marked "Hours unknown". Public holidays are not taken into account.
+                        </p>
+                    </fieldset>
+
                     <fieldset class="filter-group" aria-describedby="facility-help">
                         <legend class="filter-legend">Filter cafés</legend>
                         <div class="chip-row">

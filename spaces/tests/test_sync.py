@@ -32,6 +32,7 @@ WFS_URL = "https://wfs.example.org/geoserver/wfs"
 LIBRARY_CSV = "https://ckan.example.org/download/dublin-city-libraries.csv"
 OVERPASS = ["https://overpass-one.example.org/api/interpreter", "https://overpass-two.example.org/api/interpreter"]
 QUERY = "[out:json];nwr[amenity=cafe];out center;"
+LIBRARY_QUERY = "[out:json];nwr[amenity=library];out center;"
 
 
 def ckan_answer(package, licence="Creative Commons Attribution", formats=("CSV",)):
@@ -53,6 +54,8 @@ class FakeNetwork:
         self.requests.append(request)
         for prefix, answer in self.routes.items():
             if request.full_url.startswith(prefix):
+                if isinstance(answer, dict):  # Answers chosen by a word in the POSTed query.
+                    answer = next(value for word, value in answer.items() if word.encode() in (request.data or b""))
                 if isinstance(answer, list):
                     answer = answer.pop(0)
                 if isinstance(answer, Exception):
@@ -81,6 +84,8 @@ class LiveSyncTestCase(TestCase):
             "dcc-libraries": {"file": "libraries.csv", "identity_map": "library-identities.json", **common,
                               "live": {**live_ckan, "package": "dublin-city-libraries", "format": "CSV"}},
             "osm-cafes": {"file": "cafes.json", "query": QUERY, **common, "live": {"endpoints": OVERPASS}},
+            "osm-library-hours": {"file": "osm-libraries.json", "query": LIBRARY_QUERY, **common,
+                                  "live": {"endpoints": OVERPASS}},
         }
         for entry in entries.values():
             entry["sha256"] = hashlib.sha256((self.root / entry["file"]).read_bytes()).hexdigest()
@@ -92,7 +97,7 @@ class LiveSyncTestCase(TestCase):
             f"{CKAN_API}?id=dublin-city-libraries": ckan_answer("dublin-city-libraries"),
             WFS_URL: self.fixture("areas.geojson"),
             LIBRARY_CSV: self.fixture("libraries.csv"),
-            OVERPASS[0]: self.fixture("cafes.json"),
+            OVERPASS[0]: {"library": self.fixture("osm-libraries.json"), "cafe": self.fixture("cafes.json")},
         })
         patcher = mock.patch.object(http, "_open", self.network)
         patcher.start()
@@ -257,7 +262,8 @@ class SyncSourcesTests(LiveSyncTestCase):
     def test_an_empty_database_is_filled_by_sync_sources_alone(self):
         self.run_command("sync_sources")
         self.assertEqual(self.datasets_run(), [
-            ("dcc-administrative-areas", "succeeded"), ("dcc-libraries", "succeeded"), ("osm-cafes", "succeeded"),
+            ("dcc-administrative-areas", "succeeded"), ("dcc-libraries", "succeeded"),
+            ("osm-library-hours", "succeeded"), ("osm-cafes", "succeeded"),
         ])
         self.assertTrue(AdministrativeArea.objects.exists())
         self.assertEqual(set(StudySpace.objects.values_list("space_type", flat=True)), {"library", "cafe"})
@@ -266,17 +272,19 @@ class SyncSourcesTests(LiveSyncTestCase):
         self.run_command("sync_sources")
         SyncRun.objects.all().delete()
         self.run_command("sync_sources")
-        self.assertEqual([dataset for dataset, _ in self.datasets_run()], ["dcc-libraries", "osm-cafes"])
+        self.assertEqual([dataset for dataset, _ in self.datasets_run()],
+                         ["dcc-libraries", "osm-library-hours", "osm-cafes"])
         SyncRun.objects.all().delete()
         self.run_command("sync_sources", only=["areas"])
         self.assertEqual([dataset for dataset, _ in self.datasets_run()], ["dcc-administrative-areas"])
 
     def test_one_failed_source_does_not_stop_the_others(self):
         self.network.routes[f"{CKAN_API}?id=dublin-city-libraries"] = ckan_answer("dublin-city-libraries", licence="Unknown")
-        with self.assertRaisesMessage(CommandError, "Sync finished with failures: libraries"):
+        with self.assertRaisesMessage(CommandError, "Sync finished with failures: libraries, library-hours"):
             self.run_command("sync_sources")
         self.assertEqual(self.datasets_run(), [
-            ("dcc-administrative-areas", "succeeded"), ("dcc-libraries", "failed"), ("osm-cafes", "succeeded"),
+            ("dcc-administrative-areas", "succeeded"), ("dcc-libraries", "failed"),
+            ("osm-library-hours", "failed"), ("osm-cafes", "succeeded"),
         ])
 
     def test_a_second_sync_cannot_start_while_one_is_running(self):
@@ -291,7 +299,7 @@ class SyncSourcesTests(LiveSyncTestCase):
         with other.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_unlock(%s)", [SYNC_LOCK_ID])
         self.run_command("sync_sources")  # Free again once the other sync has finished.
-        self.assertEqual(SyncRun.objects.count(), 3)
+        self.assertEqual(SyncRun.objects.count(), 4)
 
     def test_snapshot_option_reads_the_committed_files(self):
         self.run_command("sync_sources", snapshot=True)

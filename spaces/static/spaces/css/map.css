@@ -109,6 +109,7 @@ body.app {
 
 .app-header {
     display: flex;
+    flex-wrap: wrap; /* On a narrow phone the header buttons move to a second line instead of overflowing. */
     align-items: baseline;
     gap: 0.75rem;
     padding: 0.6rem 1rem;
@@ -183,6 +184,10 @@ body.app {
 
 @media (max-width: 575.98px) {
     .brand-tagline { display: none; }
+    /* Room for "Install app" and "About" side by side on a phone: no icons and no wrapping. */
+    .app-nav { gap: 0.35rem; }
+    .nav-pill { padding: 0.3rem 0.7rem; white-space: nowrap; }
+    .nav-pill .icon { display: none; }
 }
 
 /* Header buttons. The link to the other page, and Install app when the browser allows it. */
@@ -613,6 +618,23 @@ body.app {
     align-items: center;
     gap: 0.4rem;
     margin: 0.15rem 0;
+}
+
+/* Opening-hours line on result cards and popups. Unknown is grey and never shown as closed. */
+.result-hours {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.result-hours--open { color: var(--ss-yes); }
+.result-hours--closing { color: #a15c00; }
+.result-hours--closed { color: var(--ss-cafe); }
+.result-hours--unknown { color: var(--ss-text-muted); font-weight: 400; }
+
+.space-popup .result-hours {
+    margin: 0 0 0.25rem;
 }
 
 /* "Study spaces updated 3 hours ago" under the legend. */

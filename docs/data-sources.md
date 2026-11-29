@@ -30,6 +30,7 @@ No venue facilities have been independently surveyed by this implementation. A t
 | Libraries | Smart Dublin **CKAN Action API** (`package_show?id=dublin-city-libraries`) | CKAN lists the dataset's files. The one CSV file is downloaded. The CSV keeps addresses, Eircodes and full-precision coordinates, which the WFS and DataStore versions of this dataset leave out |
 | Administrative areas | Smart Dublin **OGC WFS** (`GetFeature`, layer `sd:DCC_5CommitteeAreas_2019_2157`, GeoJSON output) | The same five polygons as the file, in EPSG:2157 with Z values. GDAL and PostGIS transform them to EPSG:4326, as for the snapshot. Synced only with `sync_sources --only areas`, or when the database has no areas yet |
 | Cafés | **Overpass API** at `overpass-api.de`, with `overpass.atownsend.org.uk` as a fallback | The same query as the snapshot (below). An answer with a `remark` is incomplete, so the next server is tried and a partial answer is never imported |
+| Library opening hours | **Overpass API**, as for cafés, with the query `nwr["amenity"="library"](53.2,-6.5,53.5,-5.9); out center;` | Runs straight after the libraries. See [Opening hours](#opening-hours) |
 
 Safeguards:
 
@@ -43,6 +44,23 @@ Safeguards:
 Checked against the real APIs on 28 November 2026 in an empty database: 5 areas, 24 libraries and 629 cafés were created, and a second run reported all of them unchanged. The café sync took about 55 to 85 seconds, nearly all of it waiting for Overpass.
 
 Library and area names must match the reviewed identity maps (`data/library-identities.json`, `data/area-identities.json`). A new name is rejected with a warning until a person adds it, so a renamed library never becomes a duplicate record by accident.
+
+## Opening hours
+
+Opening hours come from OpenStreetMap's `opening_hours` tag, the only openly licensed source of hours that can be stored and redistributed. Commercial sources such as Google Places do not allow their content to be stored in another database.
+
+| Space type | Where the hours come from | Coverage (29 November 2026) |
+| --- | --- | --- |
+| Cafés | The café's own `opening_hours` tag, read by the café import | About a third of named cafés record hours |
+| Libraries | The council's CSV has no hours. `import_library_hours` (dataset `osm-library-hours`) reads OpenStreetMap's own library records (`amenity=library`) and matches each to a council library | 22 of 24 libraries matched, 14 with readable hours. The Business Information Centre and the Music Library are services inside the Central Library, with no OSM record of their own |
+
+**Matching libraries.** For each OSM library, PostGIS finds the council libraries within 500 m (the same `ST_DistanceSphere` radius search as the API). An OSM library is accepted when its name agrees and it is within **500 m** (for example "Finglas Library", 178 m away, or "Dolphins Barn Public Library" for "Dolphin's Barn Library"), or when it is within **25 m** whatever its name (for example "Phibsborough Library" 3 m from "Phibsboro Library", or "Dublin City Library and Archive" 2 m from "Pearse Street Library"). Names agree when the distinctive words of one are all in the other, ignoring words like "library", "public" and "Dublin City", and apostrophes. A name match is preferred over a nearer library with another name. Libraries with no match are listed in the command output and keep their hours.
+
+**Reading the hours.** [spaces/opening_hours.py](../spaces/opening_hours.py) understands day ranges and lists, several time ranges a day, closed days (`off`), `24/7` and times past midnight, with rules separated by `;` or by a comma before a day. Public and school holiday rules (`PH`, `SH`) are left out because holiday dates are not known. Anything else, such as `sunrise-sunset`, open-ended times (`10:30+`) or month ranges, is **unknown** and never treated as closed. On the snapshot data it read 344 of 348 café values and 42 of 43 library values.
+
+**Corrections.** An administrator can type checked hours in the admin. That locks them (`opening_hours_locked`), so later imports leave them alone, and asks where they come from (for example the council's web page and the date it was checked). The admin shows the weekly periods as they were read, so a mistake is easy to spot.
+
+The OSM library snapshot used by tests and `--snapshot` is `data/raw/osm-libraries.json` (82 elements, retrieved 29 November 2026 from the regional Overpass instance because the main one was at capacity).
 
 ## Snapshot manifest and acquisition
 

@@ -45,5 +45,20 @@
         "https://overpass.atownsend.org.uk/api/interpreter"
       ]
     }
+  },
+  "osm-library-hours": {
+    "file": "raw/osm-libraries.json",
+    "source_url": "https://overpass.atownsend.org.uk/api/interpreter",
+    "licence": "Open Database Licence (ODbL) 1.0; OpenStreetMap contributors",
+    "retrieved_at": "2026-11-29T17:32:10Z",
+    "sha256": "91a4ad7ab501536ffc14008fa95ddb81c5e36654d0ca25df43b4598a89e1b513",
+    "source_srid": 4326,
+    "query": "[out:json][timeout:25];nwr[\"amenity\"=\"library\"](53.2,-6.5,53.5,-5.9);out center;",
+    "live": {
+      "endpoints": [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.atownsend.org.uk/api/interpreter"
+      ]
+    }
   }
 }

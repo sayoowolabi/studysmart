@@ -1,0 +1,43 @@
+{
+  "version": 0.6,
+  "osm3s": {
+    "timestamp_osm_base": "2026-01-01T00:00:00Z"
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 101,
+      "lat": 53.3502,
+      "lon": -6.2601,
+      "tags": {
+        "amenity": "library",
+        "name": "Fictional Library",
+        "opening_hours": "Mo-Fr 10:00-17:00; Sa 10:00-13:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 102,
+      "lat": 53.3501,
+      "lon": -6.2598,
+      "tags": {
+        "amenity": "library",
+        "name": "Imaginary Reading Room",
+        "opening_hours": "Mo-Su 00:00-24:00"
+      }
+    },
+    {
+      "type": "way",
+      "id": 103,
+      "center": {
+        "lat": 53.4,
+        "lon": -6.2
+      },
+      "tags": {
+        "amenity": "library",
+        "name": "Fictional Library",
+        "opening_hours": "Mo-Su 08:00-09:00"
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@
  * Result cards in the left panel. Each card matches the numbered marker with the
  * same number. All record text is inserted with textContent, never parsed as HTML.
  */
+import {openingText} from "./hours.js";
 import {FACILITY_LABELS, SPACE_TYPES, appendElement, formatDistance, showsFacilities} from "./markers.js";
 
 const SKELETON_CARDS = 3;
@@ -64,6 +65,8 @@ function resultCard(space, number, onSelect) {
 
     const type = SPACE_TYPES[space.space_type].label;
     appendElement(body, "span", `${type} · ${formatDistance(space.distance_m)} away`).className = "result-meta";
+    const hours = openingText(space);
+    appendElement(body, "span", hours.text).className = `result-hours result-hours--${hours.state}`;
     if (showsFacilities(space)) {
         body.append(facilitySummary(space));
     }

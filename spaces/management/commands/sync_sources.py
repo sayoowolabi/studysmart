@@ -1,7 +1,7 @@
 """
 Fetches every source from its live API and updates PostGIS, one SyncRun per source.
 
-  python manage.py sync_sources                  libraries, then cafés (areas too if none are stored yet)
+  python manage.py sync_sources                  libraries, their hours, then cafés (areas too if none are stored yet)
   python manage.py sync_sources --only areas     just the area boundaries, which rarely change
   python manage.py sync_sources --snapshot       the committed files instead of the live APIs
 
@@ -16,10 +16,12 @@ from django.db import connection
 from spaces.models import AdministrativeArea
 
 # The import command for each source, in the order they must run. Libraries and cafés
-# are checked against the area boundaries, so areas always come first.
+# are checked against the area boundaries, so areas always come first. Library hours
+# are added to libraries that already exist, so they come straight after them.
 SOURCES = {
     "areas": "import_administrative_areas",
     "libraries": "import_libraries",
+    "library-hours": "import_library_hours",
     "cafes": "import_cafes",
 }
 # Any fixed number works. PostgreSQL uses it to name the lock that stops two syncs overlapping.
@@ -45,7 +47,7 @@ def sync_lock():
 
 
 class Command(BaseCommand):
-    help = "Fetch the live source APIs and update PostGIS (areas if needed, then libraries and cafés)."
+    help = "Fetch the live source APIs and update PostGIS (areas if needed, then libraries, their hours and cafés)."
 
     def add_arguments(self, parser):
         parser.add_argument("--only", nargs="+", choices=list(SOURCES), help="Sync only these sources.")
@@ -58,7 +60,7 @@ class Command(BaseCommand):
         else:
             # Boundaries rarely change, so they are only synced when asked, or when a
             # fresh database has none yet. This lets one command fill an empty database.
-            chosen = ["libraries", "cafes"]
+            chosen = ["libraries", "library-hours", "cafes"]
             if not AdministrativeArea.objects.exists():
                 chosen.insert(0, "areas")
 

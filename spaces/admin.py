@@ -20,6 +20,10 @@ class StudySpaceAdminForm(forms.ModelForm):
         cleaned = super().clean()
         if any(field in self.changed_data for field in FACILITY_FIELDS):
             cleaned["facility_import_locked"] = True
+        # Hours typed in by an administrator are protected from the next import, like facilities.
+        if "opening_hours" in self.changed_data:
+            cleaned["opening_hours_locked"] = True
+            self.instance.opening_hours_locked = True
         if cleaned.get("facility_import_locked") and not cleaned.get("facility_verification_notes", "").strip():
             self.add_error("facility_verification_notes", "Describe the evidence for the facility values.")
         return cleaned
@@ -34,10 +38,16 @@ SOURCE_READONLY = (
 @admin.register(StudySpace)
 class StudySpaceAdmin(GISModelAdmin):
     form = StudySpaceAdminForm
-    list_display = ("name", "space_type", "indoor_seating", "has_wifi", "source_kind")
-    list_filter = ("space_type", *FACILITY_FIELDS, "facility_import_locked", "source_kind")
+    list_display = ("name", "space_type", "indoor_seating", "has_wifi", "hours_known", "source_kind")
+    list_filter = ("space_type", *FACILITY_FIELDS, "facility_import_locked", "hours_known", "opening_hours_locked", "source_kind")
     search_fields = ("name", "address", "source_id")
-    readonly_fields = (*SOURCE_READONLY, "location_method", "facility_verified_at")
+    readonly_fields = (*SOURCE_READONLY, "location_method", "facility_verified_at", "hours_known", "weekly_hours")
+
+    @admin.display(description="Weekly hours as read")
+    def weekly_hours(self, space):
+        # The periods the open-now filter uses, so an administrator can check the hours were read correctly.
+        periods = ", ".join(str(period) for period in space.opening_periods.all())
+        return periods or ("Closed every day" if space.hours_known else "Unknown")
 
     def get_readonly_fields(self, request, obj=None):
         # Same rule as the API. The next import would silently overwrite these edits.

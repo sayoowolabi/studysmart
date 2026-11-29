@@ -226,6 +226,9 @@ function updateFilterSummary() {
     if (facilities > 0) {
         parts.push(`${facilities} café ${facilities === 1 ? "filter" : "filters"}`);
     }
+    if (element("open-now").checked) {
+        parts.push("Open now");
+    }
     element("filter-summary").textContent = parts.join(" · ");
 }
 
@@ -254,6 +257,9 @@ function filterParams() {
     }
     if (facilities.length > 0) {
         params.set("facilities_apply_to", "cafe"); // The facility filters never remove libraries.
+    }
+    if (element("open-now").checked) {
+        params.set("open_now", "true"); // Leaves out spaces known to be closed. Unknown hours stay.
     }
     return params;
 }
@@ -502,10 +508,17 @@ function showLastSearch() {
     return true;
 }
 
-/* Explains empty results caused by café filters, which exclude unknown values. */
+/* Explains empty results caused by the café filters (confirmed values only) or the open-now filter. */
 function noMatchesText(text) {
     const facilityFiltered = document.querySelector('input[name="facility"]:checked');
-    return facilityFiltered ? `${text} Café filters only include confirmed values.` : text;
+    const notes = [text];
+    if (facilityFiltered) {
+        notes.push("Café filters only include confirmed values.");
+    }
+    if (element("open-now").checked) {
+        notes.push("Open now leaves out places that are closed at the moment.");
+    }
+    return notes.join(" ");
 }
 
 /* ---------- Showing results ---------- */

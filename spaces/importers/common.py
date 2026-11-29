@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from spaces.models import AdministrativeArea, FACILITY_FIELDS, SyncRun
+from spaces.models import AdministrativeArea, FACILITY_FIELDS, OPENING_HOURS_FIELDS, SyncRun
 
 from .http import FetchError
 
@@ -224,6 +224,8 @@ class SourceImportCommand(BaseCommand):
                 else:
                     if getattr(existing, "facility_import_locked", False):
                         defaults = {k: v for k, v in defaults.items() if k not in FACILITY_FIELDS}
+                    if getattr(existing, "opening_hours_locked", False):
+                        defaults = {k: v for k, v in defaults.items() if k not in OPENING_HOURS_FIELDS}
                     # A new fetch time alone is not a change, otherwise every live sync would
                     # update every record. It is saved together with any real change.
                     changes = {k: v for k, v in defaults.items()
