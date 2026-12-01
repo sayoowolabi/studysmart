@@ -224,7 +224,32 @@ Run locally on **2026-12-01** on the `feature/25-cloud-deployment` branch, befor
 
 ### Live checks
 
-To be filled in after deployment.
+Run from a laptop against **https://studysmart.duckdns.org** on **2026-12-01**, after the setup steps above, with live data from `sync_sources`:
+
+| Check | Result |
+| --- | --- |
+| Certificate | Valid for `studysmart.duckdns.org`, issued by Let's Encrypt, expires 2027-03-01. Verification OK. `certbot renew --dry-run` succeeded |
+| TLS | HTTP/2 offered. TLS 1.1 refused |
+| `http://…/about/` | 301 to `https://…/about/` |
+| Headers on the home page | HSTS (one year, subdomains), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, `Server: nginx` with no version, each sent once |
+| `/static/spaces/js/map.js` | 200, `application/javascript` |
+| `/api/`, study-space list, nearby, nearest, `/manifest.webmanifest`, `/sw.js` | 200. 652 study spaces loaded live |
+| Nearby with a negative radius | 400 |
+| Anonymous `POST /api/spaces/` | 403 |
+| `/admin/` | 302 to the login page |
+| `http://72.146.233.209/` (bare IP) | No reply (connection closed by Nginx) |
+| Ports 5050 (pgAdmin), 5432 (database), 8000 | Closed from the internet |
+| Browser tests (`STUDYSMART_URL=https://studysmart.duckdns.org`) | All checks passed, including Chrome's installability check and the service worker controlling the page |
+
+**Phone test** (iPhone, Chrome, mobile data, 2026-12-01):
+
+| Check | Result |
+| --- | --- |
+| Site opens over HTTPS | Yes |
+| Install | The *Install app* button does not appear. Every iPhone browser uses Apple's WebKit engine, which has no `beforeinstallprompt` event. Installed instead with *Share → Add to Home Screen*. The app opens full screen from the home screen icon |
+| Near me (geolocation) | Worked |
+| Offline (flight mode, app reopened) | Showed the last search with the offline banner |
+| Sign up, study session | Not yet built (#28, #30). To test after those are deployed |
 
 ## Production and cloud deployment
 
