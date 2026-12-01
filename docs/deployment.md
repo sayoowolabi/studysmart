@@ -1,6 +1,6 @@
 # Deployment
 
-StudySmart's Docker Compose setup is a **reproducible local environment with production-style serving**: Nginx in front of Gunicorn with `DEBUG` off, over plain HTTP on the loopback interface. This document covers how it is put together, how a clean installation and data persistence were verified, the security review, and what a production or cloud deployment would need. Setup steps for a new developer are in the [README quick start](../README.md#quick-start).
+StudySmart's Docker Compose setup is a **reproducible local environment with production-style serving**: Nginx in front of Gunicorn with `DEBUG` off, over plain HTTP on the loopback interface. This document covers how it is put together, how a clean installation and data persistence were verified, the security review, the [cloud deployment on Azure](#cloud-deployment-on-azure) over HTTPS, and what a larger production deployment would still need. Setup steps for a new developer are in the [README quick start](../README.md#quick-start).
 
 ## Docker Compose environment
 
@@ -90,7 +90,7 @@ Named volumes are not backups. A backup can be taken with `docker compose exec d
 | Debug and hosts | `DEBUG` defaults to off and accepts only `True`/`False`. Allowed hosts default to `localhost`, `127.0.0.1` and `[::1]`; other `Host` headers get 400 |
 | Authentication | Django sessions with CSRF protection; HTTP Basic disabled; writes need the matching model permission |
 | API | Only the study-space list and detail accept writes; searches and area endpoints are read-only. Inputs are validated by serializers and the model's `full_clean()`; provenance fields are read-only |
-| Network | The database and Gunicorn have no host port; Nginx and pgAdmin listen on `127.0.0.1` only; the web container runs as an unprivileged user |
+| Network | The database and Gunicorn have no host port; Nginx and pgAdmin listen on `127.0.0.1` only (on the Azure server, Nginx publishes 80 and 443 and pgAdmin stays on `127.0.0.1`); the web container runs as an unprivileged user |
 | Nginx | The only entry point to the site. Hides its version (`server_tokens off`), limits request bodies to 5 MB, and mounts only the static files (read-only), so it cannot read the source code or `.env`. Passes `Host`, `X-Forwarded-For` and `X-Forwarded-Proto` to Django, which still checks `Host` against the allowed hosts |
 | Browser | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, or `strict-origin-when-cross-origin` on `/admin/` so that the map widget's OpenStreetMap tiles are not blocked (set by Nginx on every response, replacing Django's copies so that each is sent once), `Cross-Origin-Opener-Policy: same-origin` (from Django); API text inserted with `textContent`; the admin's *Refresh now* button is for superusers only and needs a POST with a CSRF token; sync downloads use a fixed timeout, a size limit and a plain `User-Agent` with no personal details; Leaflet and Bootstrap served from the site itself, so no third-party script runs on the page |
 | Service worker | Never handles `/api/`, `/admin/` or `/accounts/`, or other sites and non-GET requests, so search results, admin pages and session pages are never stored in the browser's cache. `/sw.js` is sent with `Cache-Control: no-cache` so browsers always check for a new version |
@@ -103,9 +103,157 @@ These are covered by tests (see [testing.md](testing.md)). `manage.py check --de
 
 No other warnings are reported. A local `.env` with `DJANGO_DEBUG=True` adds `security.W018`. With `DJANGO_DEBUG=False` and `DJANGO_HTTPS=True`, `check --deploy` reports **no issues** (tested). HSTS preload (`security.W021`) is deliberately silenced: it adds the domain to a list built into browsers, which is hard to undo, so the domain owner should opt in.
 
+## Cloud deployment on Azure
+
+StudySmart runs at **https://studysmart.duckdns.org** on an Azure virtual machine. The same Docker Compose stack runs there, with one extra file, [docker-compose.prod.yml](../docker-compose.prod.yml), layered on top:
+
+| Change on the server | Why |
+| --- | --- |
+| Nginx publishes ports 80 and 443 on all interfaces, using [nginx/prod.conf](../nginx/prod.conf) | Port 80 only redirects to HTTPS. Requests for any other host name, such as the bare IP address, are dropped without a reply |
+| Nginx reads the certificate from `/etc/letsencrypt` (read-only) | Certbot runs on the server itself, outside Docker, and keeps the certificate renewed |
+| `restart: unless-stopped` on every service | The site comes back by itself after a crash or a reboot of the virtual machine |
+| `.env` from [.env.production.example](../.env.production.example) | `DJANGO_HTTPS=True` and the domain as the only allowed host. `COMPOSE_FILE` makes plain `docker compose` use both files |
+
+The database and Gunicorn still have no host port. pgAdmin still listens only on the server's own `127.0.0.1:5050` and is reached through an SSH tunnel.
+
+| Setting | Value |
+| --- | --- |
+| Virtual machine | Azure for Students, `Standard_B2ls_v2` (2 vCPUs, 4 GB memory), Ubuntu Server 24.04 LTS, region Italy North (Milan) |
+| Why B2ls_v2 | Sizes with 1 GB of memory are too small for PostGIS, Gunicorn, Nginx and pgAdmin together. B2ls_v2 is the current 4 GB size (the older B2s was not offered) and uses about $1.10 of the $90 student credit a day |
+| Firewall (network security group) | SSH (22) from the student's IP address only. HTTP (80) and HTTPS (443) from anywhere |
+| Domain | `studysmart.duckdns.org` from DuckDNS (free), pointing at the VM's static public IP |
+| Certificate | Let's Encrypt through Certbot, renewed automatically |
+
+### Step-by-step setup
+
+These are the steps used to set up the server. `<vm-ip>` is the VM's public IP address.
+
+**1. Create the virtual machine** in the Azure portal (*Virtual machines → Create*):
+
+- Resource group `studysmart-rg`, name `studysmart-vm`, region *Italy North* (the Azure for Students policy blocks North Europe on this subscription), image *Ubuntu Server 24.04 LTS - x64 Gen2*, size `Standard_B2ls_v2`.
+- Authentication *SSH public key*, username `azureuser`, *Use existing public key*, pasting the contents of `~/.ssh/id_ed25519.pub`.
+- Inbound ports: SSH (22), HTTP (80), HTTPS (443).
+- Leave *Auto-shutdown* off (*Management* tab), or the site goes offline every night.
+- After creation, in *Networking*, change the SSH rule's *Source* to *My IP address*. Check that the public IP address is *Static*.
+
+**2. Point the domain at the VM.** On duckdns.org, enter `<vm-ip>` for `studysmart` and press *update ip*. Check it with `nslookup studysmart.duckdns.org`. The IP is static, so no DuckDNS update script is needed.
+
+**3. Prepare the server.**
+
+```bash
+ssh azureuser@<vm-ip>
+sudo apt update && sudo apt upgrade -y
+curl -fsSL https://get.docker.com | sudo sh     # Docker Engine and the Compose plugin
+sudo usermod -aG docker azureuser               # use docker without sudo
+exit                                            # log in again for the group to apply
+```
+
+**4. Get the code and create `.env`.** The `.env` file exists only on the server.
+
+```bash
+ssh azureuser@<vm-ip>
+git clone https://github.com/sayoowolabi/studysmart.git ~/studysmart
+cd ~/studysmart
+cp .env.production.example .env
+chmod 600 .env
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"   # run three times: secret key, database and pgAdmin passwords
+nano .env                                                        # replace every change-me value
+```
+
+**5. Get the certificate.** Certbot's own web server answers Let's Encrypt's check on port 80, so this runs before Nginx starts. The two hooks are saved with the certificate. At each renewal Certbot stops Nginx for a few seconds to free port 80, then starts it again with the new certificate.
+
+```bash
+sudo snap install --classic certbot
+sudo ln -s /snap/bin/certbot /usr/bin/certbot
+sudo certbot certonly --standalone -d studysmart.duckdns.org \
+  --pre-hook "docker compose --project-directory /home/azureuser/studysmart stop nginx" \
+  --post-hook "docker compose --project-directory /home/azureuser/studysmart start nginx"
+sudo certbot renew --dry-run          # checks that renewal works
+systemctl list-timers | grep certbot  # the renewal timer that snap installs, twice a day
+```
+
+**6. Start the stack and load the data.**
+
+```bash
+docker compose up -d --build
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py sync_sources        # live data from the source APIs
+docker compose exec web python manage.py createsuperuser
+```
+
+If a source API is down, `sync_sources --snapshot` loads the committed October 2026 snapshots instead.
+
+**7. Schedule the nightly sync** with `crontab -e` (times are UTC):
+
+```cron
+0 3 * * * cd /home/azureuser/studysmart && docker compose exec -T web python manage.py sync_sources >> /home/azureuser/sync.log 2>&1
+```
+
+**8. Reach pgAdmin through an SSH tunnel** from the laptop. pgAdmin is never open to the internet.
+
+```bash
+ssh -L 5050:127.0.0.1:5050 azureuser@studysmart.duckdns.org
+# then open http://localhost:5050 and connect to host "db", port 5432
+```
+
+### Updating the server
+
+After a pull request is merged into `main`:
+
+```bash
+cd ~/studysmart
+git pull
+docker compose up -d --build
+docker compose restart web                  # Gunicorn does not reload changed code by itself
+docker compose exec web python manage.py migrate
+```
+
+### Pre-deployment checks
+
+Run locally on **2026-12-01** on the `feature/25-cloud-deployment` branch, before anything was deployed:
+
+| Check | Result |
+| --- | --- |
+| `docker compose -f docker-compose.yml -f docker-compose.prod.yml config` | Valid. Nginx publishes only 80 and 443 and uses `prod.conf`. The database has no port. pgAdmin stays on `127.0.0.1` |
+| `nginx -t` with `prod.conf` and a throwaway self-signed certificate | Syntax OK |
+| `prod.conf` served locally with that certificate | HTTP for the domain gets 301 to the same path on HTTPS. HTTP or HTTPS for any other host gets no reply. HTTPS responses send HSTS, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options` |
+| `check --deploy` with `DJANGO_DEBUG=False`, `DJANGO_HTTPS=True`, `DJANGO_ALLOWED_HOSTS=studysmart.duckdns.org` | No issues (1 silenced: HSTS preload) |
+| `test spaces --shuffle` | 251 tests passed |
+| `makemigrations --check` | No changes |
+| Browser tests | All checks passed |
+
+### Live checks
+
+Run from a laptop against **https://studysmart.duckdns.org** on **2026-12-01**, after the setup steps above, with live data from `sync_sources`:
+
+| Check | Result |
+| --- | --- |
+| Certificate | Valid for `studysmart.duckdns.org`, issued by Let's Encrypt, expires 2027-03-01. Verification OK. `certbot renew --dry-run` succeeded |
+| TLS | HTTP/2 offered. TLS 1.1 refused |
+| `http://…/about/` | 301 to `https://…/about/` |
+| Headers on the home page | HSTS (one year, subdomains), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `Cross-Origin-Opener-Policy: same-origin`, `Server: nginx` with no version, each sent once |
+| `/static/spaces/js/map.js` | 200, `application/javascript` |
+| `/api/`, study-space list, nearby, nearest, `/manifest.webmanifest`, `/sw.js` | 200. 652 study spaces loaded live |
+| Nearby with a negative radius | 400 |
+| Anonymous `POST /api/spaces/` | 403 |
+| `/admin/` | 302 to the login page |
+| `http://72.146.233.209/` (bare IP) | No reply (connection closed by Nginx) |
+| Ports 5050 (pgAdmin), 5432 (database), 8000 | Closed from the internet |
+| Browser tests (`STUDYSMART_URL=https://studysmart.duckdns.org`) | All checks passed, including Chrome's installability check and the service worker controlling the page |
+
+**Phone test** (iPhone, Chrome, mobile data, 2026-12-01):
+
+| Check | Result |
+| --- | --- |
+| Site opens over HTTPS | Yes |
+| Install | The *Install app* button does not appear. Every iPhone browser uses Apple's WebKit engine, which has no `beforeinstallprompt` event. Installed instead with *Share → Add to Home Screen*. The app opens full screen from the home screen icon |
+| Near me (geolocation) | Worked |
+| Offline (flight mode, app reopened) | Showed the last search with the offline banner |
+| Sign up, study session | Not yet built (#28, #30). To test after those are deployed |
+
 ## Production and cloud deployment
 
-The local setup already serves the site through Nginx and Gunicorn, but it is deliberately not production-ready. Deploying StudySmart publicly, for example on a cloud virtual machine or container service with a managed PostgreSQL that supports PostGIS (such as Azure Database for PostgreSQL, Amazon RDS or Google Cloud SQL), would need these steps:
+The Azure deployment above covers HTTPS, the domain, automatic restarts and the nightly sync. It is still a single virtual machine. A larger production deployment, for example a container service with a managed PostgreSQL that supports PostGIS (such as Azure Database for PostgreSQL, Amazon RDS or Google Cloud SQL), would need these steps:
 
 1. **Database:** create a managed PostgreSQL 16+ instance, enable the `postgis` extension, and create a **restricted application role** that owns only the StudySmart schema (not a superuser). Enable automated backups.
 2. **Application server:** keep Gunicorn behind Nginx, and remove the source bind mount so that the container runs the code in its image.
