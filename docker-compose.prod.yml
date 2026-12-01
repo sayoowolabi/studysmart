@@ -1,0 +1,27 @@
+# Changes for the cloud server, layered on top of docker-compose.yml.
+# On the server, COMPOSE_FILE in .env makes plain "docker compose" use both files.
+# The database and Gunicorn still have no host port. pgAdmin stays on the server's own
+# 127.0.0.1:5050, which is reached only through an SSH tunnel (see docs/deployment.md).
+
+services:
+  web:
+    # Start again after a crash or a reboot of the virtual machine.
+    restart: unless-stopped
+
+  nginx:
+    restart: unless-stopped
+    # The only ports open to the internet. 80 just redirects to 443.
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Same container path as in docker-compose.yml, so this replaces the local config.
+      - ./nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      # Certbot runs on the server itself and writes the certificate here. Nginx only reads it.
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+
+  db:
+    restart: unless-stopped
+
+  pgadmin:
+    restart: unless-stopped
