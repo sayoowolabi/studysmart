@@ -59,6 +59,18 @@ erDiagram
         smallint opens "minutes after midnight"
         smallint closes "minutes after midnight, up to 1440"
     }
+    AuthUser ||--o{ FriendRequest : "from_user, to_user"
+    AuthUser {
+        integer id PK
+        varchar username "unique; Django's auth_user table"
+    }
+    FriendRequest {
+        bigint id PK
+        integer from_user_id FK "cascade delete"
+        integer to_user_id FK "cascade delete"
+        varchar status "pending or accepted"
+        timestamptz created
+    }
     SyncRun {
         bigint id PK
         varchar dataset "dcc-libraries, osm-cafes or dcc-administrative-areas"
@@ -123,7 +135,9 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 
 **OpeningPeriod**: one row per opening period per weekday, rebuilt by `StudySpace.save()` whenever `opening_hours` changes (in the same transaction). For example `Mo-Fr 09:00-17:00` becomes five rows with `opens = 540` and `closes = 1020`. A period past midnight, such as `18:00-02:00`, becomes two rows, one on each day. The open-now filter asks PostgreSQL whether a row covers the current weekday and minute (`EXISTS`), so it runs in the database before `ORDER BY` and `LIMIT`. The raw text stays the source of truth, so the rows can always be rebuilt.
 
-**User accounts** use Django's built-in `auth_user` table, so no new table or migration was needed. Only `username` and `password` are filled in. The password column holds a PBKDF2-SHA256 hash, never the password itself. `email`, `first_name` and `last_name` stay empty. Friends and study sessions (#29, #30) will link to `auth_user` with foreign keys that are deleted with the user.
+**User accounts** use Django's built-in `auth_user` table, so they needed no new table. Only `username` and `password` are filled in. The password column holds a PBKDF2-SHA256 hash, never the password itself. `email`, `first_name` and `last_name` stay empty. Study sessions (#30) will link to `auth_user` with foreign keys that are deleted with the user.
+
+**FriendRequest**: one row per pair of people. `pending` is a request and `accepted` is a friendship. Rejecting, cancelling or removing a friend deletes the row, and so does deleting either account.
 
 ### Relationships
 
@@ -149,6 +163,8 @@ Read from the running database (`pg_indexes`, `pg_constraint`):
 | `spaces_studyspace` | `valid_study_space_type` | Check | Only `library` or `cafe` |
 | `spaces_openingperiod` | `opening_space_day_idx` | B-tree on (`space_id`, `weekday`) | The open-now `EXISTS` check for each study space |
 | `spaces_openingperiod` | `opening_weekday_valid`, `opening_period_valid` | Check | `weekday` 0 to 6; `opens < closes <= 1440` |
+| `social_friendrequest` | `one_friend_request_per_pair` | Unique on the smaller and larger user ID | One row per pair, whoever asked first |
+| `social_friendrequest` | `no_friend_request_to_self` | Check | Nobody can add themselves |
 | `spaces_administrativearea` | `spaces_administrativearea_boundary_…_id` | GiST on `boundary` | Spatial index available to `ST_Intersects` and `ST_Covers` |
 | `spaces_administrativearea` | `unique_administrative_area_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
 | both | `…_pkey`; `…_source_srid_check` | Primary key; check `source_srid >= 0` | |

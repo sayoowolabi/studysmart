@@ -6,8 +6,8 @@ from rest_framework.throttling import UserRateThrottle
 class WriteRateThrottle(UserRateThrottle):
     """
     Limits create, update and delete requests per logged-in user ("write" rate).
-    Visitors' reads are limited by AnonRateThrottle. Logged-in users are administrators,
-    and their reads (for example browsing the API) need no extra limit.
+    Visitors' reads are limited by AnonRateThrottle. Logged-in users' reads
+    have no limit, except the friend search, which has its own ("friend_search" rate).
     """
 
     scope = "write"
