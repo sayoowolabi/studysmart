@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import views
+from . import friends_api, views
 
 app_name = "social"
 urlpatterns = [
@@ -11,4 +11,13 @@ urlpatterns = [
     # Django only accepts POST for logout, so a link or an image on another site cannot log anyone out.
     path("logout/", LogoutView.as_view(), name="logout"),
     path("delete/", views.delete_account, name="delete"),
+    path("friends/", views.friends, name="friends"),
+]
+
+# Included under /api/friends/ in studysmart/urls.py.
+api_urlpatterns = [
+    path("", friends_api.FriendsView.as_view(), name="friend-list"),
+    path("search/", friends_api.FriendSearchView.as_view(), name="friend-search"),
+    path("<int:pk>/", friends_api.FriendDetailView.as_view(), name="friend-detail"),
+    path("<int:pk>/accept/", friends_api.AcceptFriendView.as_view(), name="friend-accept"),
 ]

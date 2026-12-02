@@ -127,7 +127,7 @@ REST_FRAMEWORK = {
         "spaces.throttling.WriteRateThrottle",
     ],
     # Generous enough for normal map use (a few requests per search) and the browser tests.
-    "DEFAULT_THROTTLE_RATES": {"anon": "300/min", "write": "60/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "300/min", "write": "60/min", "friend_search": "30/min"},
     # Nginx is the one proxy in front of Django, so the client's own address is the last
     # entry it adds to X-Forwarded-For. Without this, every visitor would share Nginx's address.
     "NUM_PROXIES": 1,

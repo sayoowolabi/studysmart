@@ -11,10 +11,11 @@ The API is built with Django REST Framework.
 
 | Operation | Who |
 | --- | --- |
-| Every `GET` | Anyone, no login |
+| Every `GET`, except `/api/friends/` | Anyone, no login |
 | `POST /api/spaces/` | Users with the `spaces.add_studyspace` permission |
 | `PATCH /api/spaces/{id}/` | Users with `spaces.change_studyspace` |
 | `DELETE /api/spaces/{id}/` | Users with `spaces.delete_studyspace` |
+| Everything under `/api/friends/` | Any logged-in user, for their own friends and requests only |
 
 Authentication uses Django sessions: log in at `/admin/`, then use the browsable API, which includes the CSRF token. Writes without a valid CSRF token are rejected. HTTP Basic authentication is disabled because the local stack runs over plain HTTP. Superusers have all permissions.
 
@@ -34,6 +35,10 @@ Authentication uses Django sessions: log in at `/admin/`, then use the browsable
 | GET | [`/api/areas/coverage/`](#get-apiareascoverage) | Libraries and cafés per area |
 | GET | [`/api/areas/intersecting/`](#get-apiareasintersecting) | The area containing a point and the areas within a radius of it |
 | GET | [`/api/sync-status/`](#get-apisync-status) | When the data was last synced from the live source APIs |
+| GET, POST | [`/api/friends/`](#friends) | Your friends and requests; send a request |
+| GET | [`/api/friends/search/`](#friends) | Find one person by whole username |
+| POST | [`/api/friends/{id}/accept/`](#friends) | Accept a request |
+| DELETE | [`/api/friends/{id}/`](#friends) | Reject or cancel a request, or remove a friend |
 
 `PUT` is not offered (405); use `PATCH`. The area and sync-status endpoints are read-only.
 
@@ -53,6 +58,7 @@ The map page requests `page_size=1000` and follows `next` until it reaches the l
 | --- | --- | --- |
 | Visitors (not logged in) | 300 requests per minute | Every request |
 | Logged-in users | 60 requests per minute | `POST`, `PATCH`, `DELETE` only |
+| Logged-in users | 30 requests per minute | `GET /api/friends/search/` |
 
 Over the limit, the API answers `429 Too Many Requests` with a `Retry-After` header. Behind Nginx, Django reads the visitor's address from the `X-Forwarded-For` header Nginx adds (`NUM_PROXIES = 1`), so each visitor has their own limit. Counters are kept in a file cache shared by the Gunicorn worker processes.
 
@@ -337,6 +343,24 @@ When each dataset was last synced from its live API. The map uses `data_refreshe
 - `sync_in_progress` is `true` while a sync started in the last 30 minutes is still running.
 
 ---
+
+### Friends
+
+Every friends endpoint needs a login (403 without one). `POST` and `DELETE` also need a CSRF token.
+
+`GET /api/friends/search/?username=brian` finds one person. The whole username must match, ignoring capital letters. There is no way to list users.
+
+```json
+{"id": 7, "username": "brian", "relationship": "received"}
+```
+
+`relationship` is what that person is to you: `none`, `self`, `sent` (you asked them), `received` (they asked you) or `friend`. `id` is the request's ID, or `null` for `none` and `self`.
+
+- `GET /api/friends/` returns three lists of these objects: `friends`, `received` and `sent`.
+- `POST /api/friends/` with `{"username": "brian"}` sends a request (201). It answers 400 for yourself, a friend, a repeat request, or someone who already sent you one.
+- `POST /api/friends/{id}/accept/` accepts a request (200). Only the receiver can do this. Anyone else gets 404.
+- `DELETE /api/friends/{id}/` deletes a request or friendship (204). Only the two people in it can do this. Anyone else gets 404.
+- An unknown username answers 404: `{"detail": "There is no user called \"nobody\"."}`
 
 ## Errors
 

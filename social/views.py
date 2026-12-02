@@ -55,6 +55,12 @@ def account(request):
 
 
 @login_required
+def friends(request):
+    # The page is only a shell. Its script loads everything from the friends API.
+    return render(request, "social/friends.html")
+
+
+@login_required
 @require_POST
 def delete_account(request):
     user = request.user
@@ -65,7 +71,7 @@ def delete_account(request):
     if not form.is_valid():
         return render(request, "social/account.html", {"form": form}, status=400)
     logout(request)
-    # Deleting the user also deletes everything linked to it, such as friend requests (#29).
+    # Deleting the user also deletes everything linked to it, such as friends and friend requests.
     user.delete()
     # Back to the map. Its fresh copy also replaces the offline copy that showed the username.
     return redirect("spaces:home")

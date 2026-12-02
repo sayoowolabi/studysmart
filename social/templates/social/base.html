@@ -6,6 +6,7 @@
     <title>{% block title %}{% endblock %} · StudySmart</title>
     {% include "spaces/includes/head_assets.html" %}
     <link rel="stylesheet" href="{% static 'spaces/css/map.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body class="about-page">
     <header class="app-header">

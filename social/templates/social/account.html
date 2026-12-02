@@ -4,6 +4,8 @@
 <h1>Your account</h1>
 <p class="about-lead">Logged in as <strong>{{ user.get_username }}</strong>.</p>
 
+<p><a class="btn btn-primary" href="{% url 'social:friends' %}">Friends</a></p>
+
 <form method="post" action="{% url 'social:logout' %}" class="mb-4">
     {% csrf_token %}
     <button type="submit" class="btn btn-outline-primary">Log out</button>

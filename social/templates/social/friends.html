@@ -1,0 +1,43 @@
+{% extends "social/base.html" %}
+{% load static %}
+{% block title %}Friends{% endblock %}
+{% block extra_head %}<script type="module" src="{% static 'social/js/friends.js' %}"></script>{% endblock %}
+{% block content %}
+<h1>Friends</h1>
+
+<div id="friends-app"
+     data-friends-url="{% url 'friends:friend-list' %}"
+     data-search-url="{% url 'friends:friend-search' %}">
+    {% csrf_token %}
+
+    <section class="step account-card" aria-labelledby="search-title">
+        <h2 id="search-title">Find someone</h2>
+        <form id="friend-search" role="search">
+            <label class="form-label" for="friend-username">Their whole username</label>
+            <div class="friend-search">
+                <input class="form-control" id="friend-username" type="search" maxlength="150" required
+                       autocomplete="off" autocapitalize="none" spellcheck="false">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+        </form>
+        <p id="friend-message" class="friend-message" role="status"></p>
+        <div id="friend-result" class="friend-result" aria-live="polite"></div>
+    </section>
+
+    <section class="step account-card" aria-labelledby="received-title">
+        <h2 id="received-title">Requests for you</h2>
+        <ul id="list-received" class="friend-list" data-empty="No requests waiting."></ul>
+    </section>
+
+    <section class="step account-card" aria-labelledby="friends-title">
+        <h2 id="friends-title">Your friends</h2>
+        <ul id="list-friends" class="friend-list" data-empty="No friends yet. Search for one above."></ul>
+    </section>
+
+    <section class="step account-card" aria-labelledby="sent-title">
+        <h2 id="sent-title">Requests you sent</h2>
+        <ul id="list-sent" class="friend-list" data-empty="No requests sent."></ul>
+    </section>
+</div>
+<noscript><p>The friends page needs JavaScript.</p></noscript>
+{% endblock %}

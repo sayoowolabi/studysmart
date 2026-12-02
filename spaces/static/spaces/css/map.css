@@ -259,6 +259,79 @@ button.nav-pill {
     font-size: 0.9rem;
 }
 
+/* ---------- Friends page ---------- */
+.friend-search {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.friend-message,
+.friend-result {
+    margin: 0.75rem 0 0;
+}
+
+.friend-message:empty,
+.friend-result:empty {
+    margin: 0;
+}
+
+.friend-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+}
+
+.friend-list .person + .person {
+    border-top: 1px solid var(--ss-border);
+}
+
+.friend-result .person {
+    padding: 0.75rem;
+    border-radius: 12px;
+    background: var(--ss-accent-soft);
+}
+
+.person-initial {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--ss-accent);
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.person-text {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.person-name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.person-note {
+    color: var(--ss-text-muted);
+    font-size: 0.875rem;
+}
+
+.person-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
 /* ---------- About page ---------- */
 .about-page {
     background: var(--ss-bg);
