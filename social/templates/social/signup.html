@@ -1,0 +1,27 @@
+{% extends "social/base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p class="about-lead">An account lets you add friends and plan study sessions together. You do not need one to search the map.</p>
+
+<section class="step account-card" aria-labelledby="signup-form-title">
+    <h2 id="signup-form-title" class="visually-hidden">Sign-up form</h2>
+    <form method="post" action="{% url 'social:signup' %}" novalidate>
+        {% csrf_token %}
+        {% for field in form %}{% include "social/includes/form_field.html" %}{% endfor %}
+        <button type="submit" class="btn btn-primary">Sign up</button>
+    </form>
+</section>
+
+<section class="step account-card" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">What StudySmart keeps about you</h2>
+    <ul class="mb-0">
+        <li>Your username and a scrambled (hashed) copy of your password. Nobody can read the password itself.</li>
+        <li>No email address, real name or profile.</li>
+        <li>Later: the friends you add, and your location only when you choose to share it in a study session. Shared locations are deleted when the session ends.</li>
+        <li>You can delete your account and all of this at any time from your account page.</li>
+    </ul>
+</section>
+
+<p>Already have an account? <a href="{% url 'social:login' %}">Log in</a></p>
+{% endblock %}

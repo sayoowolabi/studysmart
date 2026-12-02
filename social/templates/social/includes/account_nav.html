@@ -1,0 +1,15 @@
+{# Account links for the header. On phones only one shows, to keep the header on one line (see .nav-pill-wide in map.css). #}
+{% if user.is_authenticated %}
+<a class="nav-pill" href="{% url 'social:account' %}" aria-label="Your account, {{ user.get_username }}">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8Z M4 21a8 8 0 0 1 16 0"/></svg>{{ user.get_username }}
+</a>
+<form class="nav-form nav-pill-wide" method="post" action="{% url 'social:logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="nav-pill">Log out</button>
+</form>
+{% else %}
+<a class="nav-pill" href="{% url 'social:login' %}">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8Z M4 21a8 8 0 0 1 16 0"/></svg>Log in
+</a>
+<a class="nav-pill nav-pill-wide" href="{% url 'social:signup' %}">Sign up</a>
+{% endif %}

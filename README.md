@@ -38,6 +38,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - Optional administrative-area boundary overlay and a table of **library and café counts per area**.
 - An **About** page (linked from the header) explaining who StudySmart is for, how to use it and where its data comes from.
 - **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
+- **User accounts** with a username and password only (no email or profile), using Django's own authentication. Searching the map needs no account. Users can delete their account from the account page, and repeated failed logins are blocked for 15 minutes.
 - Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
 
 **Spatial operations (PostGIS, via GeoDjango)**
@@ -223,7 +224,7 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, settings, page) against a separate PostGIS test database | 251 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, settings) against a separate PostGIS test database | 71 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
 | Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 62 checks | `node frontend-tests/map-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
@@ -279,6 +280,7 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 
 - Facility counts on the filters reflect the moment the page loaded.
 - Choosing an arbitrary map point needs a pointer or touch; keyboard users can choose a campus, their location or a marker.
+- Accounts have no password change or reset, because no email address is stored. An administrator can set a new password in the admin.
 - Geolocation needs a secure origin, so it works on `localhost` but not when the site is opened from another device over plain HTTP.
 - Rate limits are counted per client address, so several people behind one shared network address (for example campus Wi-Fi) share one limit of 300 requests per minute.
 - Offline, the map has no background: OpenStreetMap tiles are not cached, because the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow bulk or offline caching. New searches need a connection, because PostGIS on the server does the spatial work. Only the last search with results is kept, and it is kept in that browser only.
