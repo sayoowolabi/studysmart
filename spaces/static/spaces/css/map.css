@@ -188,6 +188,9 @@ body.app {
     .app-nav { gap: 0.35rem; }
     .nav-pill { padding: 0.3rem 0.7rem; white-space: nowrap; }
     .nav-pill .icon { display: none; }
+    /* Sign up and Log out are left out on phones. They are on the login and account pages.
+       Two class names, so this wins over .nav-pill and .nav-form further down the file. */
+    .app-nav .nav-pill-wide { display: none; }
 }
 
 /* Header buttons. The link to the other page, and Install app when the browser allows it. */
@@ -228,6 +231,32 @@ body.app {
 .nav-pill:focus-visible {
     outline: 3px solid var(--bs-focus-ring-color);
     outline-offset: 2px;
+}
+
+/* The Log out button sits in a form, which should not change the header's layout. */
+.nav-form {
+    display: flex;
+    margin: 0;
+}
+
+button.nav-pill {
+    cursor: pointer;
+}
+
+/* ---------- Account pages (sign up, log in, your account) ---------- */
+.account-content {
+    max-width: 32rem;
+}
+
+.account-card {
+    margin-bottom: 1.25rem;
+}
+
+.form-errors {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
+    color: var(--bs-danger-text-emphasis);
+    font-size: 0.9rem;
 }
 
 /* ---------- About page ---------- */

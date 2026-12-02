@@ -128,6 +128,8 @@ API URLs reach the JavaScript through `data-` attributes rendered with `{% url %
 | [universities.py](../spaces/universities.py) | Campus starting points with their OpenStreetMap element IDs |
 | [admin.py](../spaces/admin.py) | Admin with map widgets, facility-correction rules and read-only provenance |
 | [importers/](../spaces/importers/), [management/commands/](../spaces/management/commands/) | Snapshot import commands with checksum verification, validation and idempotent upserts |
+| [social/views.py](../social/views.py), [social/forms.py](../social/forms.py) | **User accounts** (a separate `social` app under `/accounts/`): sign-up with Django's `UserCreationForm` (username and password only), login and logout with Django's own views, and an account page where users delete their account after typing their password again |
+| [social/login_limit.py](../social/login_limit.py) | Blocks a username and IP address pair for 15 minutes after 5 failed logins, counted in Django's cache |
 | [studysmart/settings.py](../studysmart/settings.py) | Environment-based configuration; fails fast on missing secrets |
 
 ## Docker services

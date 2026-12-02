@@ -123,6 +123,8 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 
 **OpeningPeriod**: one row per opening period per weekday, rebuilt by `StudySpace.save()` whenever `opening_hours` changes (in the same transaction). For example `Mo-Fr 09:00-17:00` becomes five rows with `opens = 540` and `closes = 1020`. A period past midnight, such as `18:00-02:00`, becomes two rows, one on each day. The open-now filter asks PostgreSQL whether a row covers the current weekday and minute (`EXISTS`), so it runs in the database before `ORDER BY` and `LIMIT`. The raw text stays the source of truth, so the rows can always be rebuilt.
 
+**User accounts** use Django's built-in `auth_user` table, so no new table or migration was needed. Only `username` and `password` are filled in. The password column holds a PBKDF2-SHA256 hash, never the password itself. `email`, `first_name` and `last_name` stay empty. Friends and study sessions (#29, #30) will link to `auth_user` with foreign keys that are deleted with the user.
+
 ### Relationships
 
 `OpeningPeriod` belongs to one `StudySpace` (foreign key, deleted with it). There is **no foreign key** between `StudySpace` and `AdministrativeArea`. Which area contains a study space is a spatial relationship, computed with `ST_CoveredBy` when the area coverage endpoint is called. This keeps counts correct after any import or edit, with no stored value to go stale. A point exactly on a shared boundary is counted in both areas.

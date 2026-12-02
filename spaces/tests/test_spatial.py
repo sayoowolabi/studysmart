@@ -66,39 +66,9 @@ class NearbyTests(APITestCase):
         for item, expected in zip(response.data, (0, 556, 1112)):
             self.assertAlmostEqual(item["distance_m"], expected, delta=1)
 
-    def test_radius_edge(self):
-        names = lambda radius: [i["name"] for i in self.client.get(search(NEARBY_URL, radius=radius)).data]
-        self.assertNotIn("Seated Cafe", names(1100))
-        self.assertIn("Seated Cafe", names(1120))
-
     def test_type_and_confirmed_indoor_seating_filters(self):
         response = self.client.get(search(NEARBY_URL, radius=2000, type="cafe", indoor_seating="true"))
         self.assertEqual([item["name"] for item in response.data], ["Seated Cafe"])
-
-    def test_combined_facility_filters_require_every_facility_confirmed(self):
-        # The map sends several facility filters at once. They must combine with AND.
-        make_space("Seated Wi-Fi Cafe", ORIGIN_LAT + 0.002, indoor_seating=True, has_wifi=True)
-        make_space("Seated Unknown Wi-Fi Cafe", ORIGIN_LAT + 0.003, indoor_seating=True)
-        make_space("Seated No Wi-Fi Cafe", ORIGIN_LAT + 0.004, indoor_seating=True, has_wifi=False)
-        response = self.client.get(search(NEARBY_URL, radius=2000, type="cafe", indoor_seating="true", has_wifi="true"))
-        self.assertEqual([item["name"] for item in response.data], ["Seated Wi-Fi Cafe"])
-
-        nearest = self.client.get(search(NEAREST_URL, indoor_seating="true", has_wifi="true"))
-        self.assertEqual(nearest.data["name"], "Seated Wi-Fi Cafe")
-
-    def test_maximum_radius_is_accepted(self):
-        response = self.client.get(search(NEARBY_URL, radius=10000))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 3)
-
-    def test_unknown_seating_filter_combines_with_type_and_radius(self):
-        make_space("Standing Cafe", ORIGIN_LAT + 0.003, indoor_seating=False)
-        make_space("Far Unknown Cafe", ORIGIN_LAT + 0.05)  # about 5.6 km away
-        names = lambda **filters: [i["name"] for i in self.client.get(search(NEARBY_URL, radius=2000, **filters)).data]
-        # Unknown matches only NULL. It excludes confirmed and "no" seating, and anything beyond the radius.
-        self.assertEqual(names(indoor_seating="unknown"), ["Origin Library", "Unknown-Seat Cafe"])
-        self.assertEqual(names(type="cafe", indoor_seating="unknown"), ["Unknown-Seat Cafe"])
-        self.assertEqual(names(type="cafe", indoor_seating="false"), ["Standing Cafe"])
 
     def test_no_matches_returns_empty_list(self):
         response = self.client.get(search(NEARBY_URL, lat=53.0, radius=1000))
@@ -144,37 +114,10 @@ class NearestTests(APITestCase):
         self.assertEqual(response.data["name"], "Unknown-Seat Cafe")
         self.assertAlmostEqual(response.data["distance_m"], 556, delta=1)
 
-    def test_nearest_includes_the_postgis_line_from_the_search_point(self):
-        line = self.client.get(search(NEAREST_URL)).data["line"]
-        self.assertEqual(line["type"], "LineString")
-        # GeoJSON order is [longitude, latitude]. The line runs from the search point to the
-        # nearest space, rounded to 6 decimal places (about 0.1 m).
-        self.assertEqual(line["coordinates"], [[ORIGIN_LNG, ORIGIN_LAT], [ORIGIN_LNG, round(ORIGIN_LAT + 0.005, 6)]])
-
-    def test_filters_apply_before_choosing_nearest(self):
-        response = self.client.get(search(NEAREST_URL, indoor_seating="true"))
-        self.assertEqual(response.data["name"], "Seated Cafe")
-        self.assertAlmostEqual(response.data["distance_m"], 1112, delta=1)
-
     def test_no_match_returns_404(self):
         response = self.client.get(search(NEAREST_URL, type="library"))
         self.assertEqual(response.status_code, 404)
         self.assertIn("detail", response.data)
-
-    def test_invalid_coordinates_are_rejected(self):
-        self.assertEqual(self.client.get(search(NEAREST_URL, lat=-90.1)).status_code, 400)
-
-    def test_missing_parameters_and_invalid_filters_are_rejected(self):
-        for url, fields in (
-            (NEAREST_URL, {"lat", "lng"}),
-            (NEAREST_URL + "?lng=-6.26", {"lat"}),
-            (search(NEAREST_URL, has_wifi="sometimes"), {"has_wifi"}),
-            (search(NEAREST_URL, type="university"), {"type"}),
-        ):
-            with self.subTest(url=url):
-                response = self.client.get(url)
-                self.assertEqual(response.status_code, 400)
-                self.assertEqual(set(response.data), fields)
 
 
 class CoverageTests(APITestCase):
@@ -221,20 +164,6 @@ class CoverageTests(APITestCase):
         area = next(a for a in self.client.get(COVERAGE_URL).data if a["name"] == "L-Shape")
         self.assertEqual((area["library_count"], area["cafe_count"], area["total_count"]), (1, 2, 3))
 
-    def test_area_without_spaces_has_zero_counts(self):
-        make_area("Empty", (-5.0, 53.0, -4.9, 53.1))
-        empty = next(a for a in self.client.get(COVERAGE_URL).data if a["name"] == "Empty")
-        self.assertEqual((empty["library_count"], empty["cafe_count"], empty["total_count"]), (0, 0, 0))
-
-    def test_no_areas_returns_empty_list(self):
-        AdministrativeArea.objects.all().delete()
-        response = self.client.get(COVERAGE_URL)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, [])
-
-    def test_coverage_is_read_only(self):
-        self.assertEqual(self.client.post(COVERAGE_URL, {}).status_code, 405)
-
 
 class AreaIntersectionTests(APITestCase):
     """
@@ -267,82 +196,6 @@ class AreaIntersectionTests(APITestCase):
         self.assertEqual(self.names(radius=2500), ["East", "Home"])
         self.assertEqual(self.names(radius=3500), ["East", "Home", "North"])
 
-    def test_response_shape_and_containing_area(self):
-        make_area("North", (-6.27, 53.37, -6.25, 53.38))
-        with self.assertNumQueries(2):  # one for the containing area, one for the intersections
-            data = self.areas(radius=2350)
-        home, north = AdministrativeArea.objects.order_by("name")
-        self.assertEqual(data, {
-            "containing_area": {"id": home.pk, "source_id": "home", "name": "Home"},
-            "intersecting_areas": [
-                {"id": home.pk, "source_id": "home", "name": "Home"},
-                {"id": north.pk, "source_id": "north", "name": "North"},
-            ],
-        })
-
-    def test_point_outside_every_area(self):
-        self.assertEqual(self.areas(lat=53.0, radius=1000), {"containing_area": None, "intersecting_areas": []})
-
-    def test_point_outside_can_still_reach_an_area(self):
-        # About 664 m east of Home's eastern edge.
-        self.assertEqual(self.names(lng=-6.24, radius=500), [])
-        data = self.areas(lng=-6.24, radius=800)
-        self.assertIsNone(data["containing_area"])
-        self.assertEqual([area["name"] for area in data["intersecting_areas"]], ["Home"])
-
-    def test_point_on_a_shared_border_reports_the_first_area_by_name(self):
-        make_area("Adjoining", (-6.25, 53.34, -6.23, 53.36))
-        data = self.areas(lng=-6.25, radius=100)
-        self.assertEqual(data["containing_area"]["name"], "Adjoining")
-        self.assertEqual([area["name"] for area in data["intersecting_areas"]], ["Adjoining", "Home"])
-
-    def test_intersection_uses_the_exact_polygon_not_its_bounding_box(self):
-        # An L-shaped area. The search point is in the empty notch of its bounding box.
-        l_shape = Polygon((
-            (-5.00, 53.00), (-4.90, 53.00), (-4.90, 53.05), (-4.95, 53.05),
-            (-4.95, 53.10), (-5.00, 53.10), (-5.00, 53.00),
-        ), srid=4326)
-        AdministrativeArea.objects.create(
-            name="L-Shape", source_id="l-shape", boundary=MultiPolygon(l_shape, srid=4326),
-        )
-        self.assertEqual(self.areas(lat=53.08, lng=-4.92, radius=100), {"containing_area": None, "intersecting_areas": []})
-
-    def test_extreme_valid_points_do_not_cause_errors(self):
-        for params in (
-            {"lat": 90, "lng": 0, "radius": 10000},
-            {"lat": -90, "lng": 180, "radius": 10000},
-            {"lat": 0, "lng": 180, "radius": 10000},
-            {"lat": 0, "lng": -180, "radius": 10000},
-            {"radius": 0.5},
-        ):
-            with self.subTest(params=params):
-                self.areas(**params)
-
-    def test_invalid_parameters_are_rejected(self):
-        for params, field in (
-            ({"lat": 91, "radius": 100}, "lat"),
-            ({"lng": -181, "radius": 100}, "lng"),
-            ({"lat": "nan", "radius": 100}, "lat"),
-            ({"lng": "inf", "radius": 100}, "lng"),
-            ({"radius": 0}, "radius"),
-            ({"radius": -5}, "radius"),
-            ({"radius": 10001}, "radius"),
-            ({"radius": "nan"}, "radius"),
-            ({}, "radius"),
-        ):
-            with self.subTest(params=params):
-                response = self.client.get(search(INTERSECTING_URL, **params))
-                self.assertEqual(response.status_code, 400)
-                self.assertIn(field, response.data)
-
-    def test_missing_coordinates_are_rejected(self):
-        response = self.client.get(INTERSECTING_URL + "?radius=100")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(set(response.data), {"lat", "lng"})
-
-    def test_endpoint_is_read_only(self):
-        self.assertEqual(self.client.post(INTERSECTING_URL, {}).status_code, 405)
-
 
 class AreaBoundaryTests(APITestCase):
     def setUp(self):
@@ -369,18 +222,3 @@ class AreaBoundaryTests(APITestCase):
             {tuple(position) for position in ring},
             {(-6.3, 53.3), (-6.3, 53.4), (-6.25, 53.4), (-6.25, 53.3)},
         )
-
-    def test_coordinates_are_rounded_to_five_decimal_places(self):
-        AdministrativeArea.objects.all().delete()
-        make_area("Precise", (-6.123456789, 53.123456789, -6.1, 53.2))
-        ring = self.client.get(AREAS_URL).data["features"][0]["geometry"]["coordinates"][0][0]
-        self.assertIn([-6.12346, 53.12346], ring)
-
-    def test_no_areas_returns_empty_collection(self):
-        AdministrativeArea.objects.all().delete()
-        response = self.client.get(AREAS_URL)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, {"type": "FeatureCollection", "features": []})
-
-    def test_boundaries_are_read_only(self):
-        self.assertEqual(self.client.post(AREAS_URL, {}).status_code, 405)

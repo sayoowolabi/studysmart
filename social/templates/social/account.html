@@ -1,0 +1,25 @@
+{% extends "social/base.html" %}
+{% block title %}Your account{% endblock %}
+{% block content %}
+<h1>Your account</h1>
+<p class="about-lead">Logged in as <strong>{{ user.get_username }}</strong>.</p>
+
+<form method="post" action="{% url 'social:logout' %}" class="mb-4">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-primary">Log out</button>
+</form>
+
+<section class="step account-card" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete your account</h2>
+    {% if user.is_staff %}
+    <p class="mb-0">Administrator accounts cannot be deleted here. Use the <a href="{% url 'admin:index' %}">admin site</a> instead.</p>
+    {% else %}
+    <p>This deletes your account and everything linked to it straight away. It cannot be undone.</p>
+    <form method="post" action="{% url 'social:delete' %}" novalidate>
+        {% csrf_token %}
+        {% for field in form %}{% include "social/includes/form_field.html" %}{% endfor %}
+        <button type="submit" class="btn btn-danger">Delete my account</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

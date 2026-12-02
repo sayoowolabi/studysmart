@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "django.contrib.gis",
     "rest_framework",
     "spaces.apps.SpacesConfig",
+    "social.apps.SocialConfig",
 ]
 
 MIDDLEWARE = [
@@ -101,6 +102,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# User accounts (the social app). The map stays public. Only account pages need a login.
+LOGIN_URL = "social:login"
+LOGIN_REDIRECT_URL = "spaces:home"
+LOGOUT_REDIRECT_URL = "spaces:home"
 
 LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "Europe/Dublin"

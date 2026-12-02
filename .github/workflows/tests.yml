@@ -48,7 +48,7 @@ jobs:
         run: docker compose run --rm -T web /usr/local/bin/python manage.py makemigrations --check --dry-run
 
       - name: Run the test suite in random order
-        run: docker compose run --rm -T web /usr/local/bin/python manage.py test spaces --shuffle --verbosity 2
+        run: docker compose run --rm -T web /usr/local/bin/python manage.py test spaces social --shuffle --verbosity 2
 
       # Browser tests need the running site with the committed source snapshots imported.
       # --snapshot reads the committed files, so CI never depends on the live source APIs.
