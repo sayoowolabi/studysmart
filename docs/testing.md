@@ -4,7 +4,7 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 81 tests | A separate PostGIS test database created and removed by Django |
+| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 93 tests | A separate PostGIS test database created and removed by Django |
 | Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 62 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
@@ -39,6 +39,7 @@ The Django test database is separate from the application database and is delete
 | [test_sync.py](../spaces/tests/test_sync.py) | 5 | With faked API answers: a second sync changes nothing; a changed licence or an incomplete answer **keeps the old data**; tests cannot reach the internet; *Refresh now* needs a superuser, a POST and a CSRF token |
 | [social/tests/test_accounts.py](../social/tests/test_accounts.py) | 11 | Sign-up, duplicate usernames and weak passwords; login; ordinary users cannot change the API; the **failed-login limit** blocks the attacker but not the owner elsewhere; account deletion needs login and the right password, and staff cannot delete themselves there |
 | [social/tests/test_friends.py](../social/tests/test_friends.py) | 10 | **Friends**: login needed everywhere; search by whole username only; unknown names; sender and receiver see different options; repeat, reverse and self requests refused, also by the **database**; only the receiver can accept; rejecting deletes the request; other people cannot see or delete it; deleting an account deletes its friends and requests |
+| [social/tests/test_sessions.py](../social/tests/test_sessions.py) | 12 | **Study sessions**: known answer on fixed points; one person; both tie rules; 2 km, 5 km and nothing found; open now; hidden and shown exact locations; taking a location back; invalid locations; friends only; 403 for outsiders; expiry and deletion |
 
 **Spatial tests run against real PostGIS.** The database engine is fixed to `django.contrib.gis.db.backends.postgis` in settings (there is no SQLite fallback); `test_postgis_is_available` queries `PostGIS_Version()`; and the spatial assertions would fail without PostGIS's distance and containment functions.
 
@@ -110,6 +111,7 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-11-29 | Branch `feature/27-opening-hours` (#27), development environment | 251 tests passed in random order; 62 of 62 browser checks through Nginx (Edge), with map tiles blocked and three runs in a row with real tiles. Live sync on the development database: 22 of 24 libraries matched to OpenStreetMap, 14 with readable hours; 204 cafés gained opening hours |
 | 2026-12-02 | Branch `feature/28-user-accounts` (#28), development environment | 276 tests passed in random order and 62 of 62 browser checks through Nginx. The Django suite was then cut to the 71 most important tests, which passed in random order. The figures in the older rows are from before the cut |
 | 2026-12-02 | Branch `feature/29-friends` (#29), development environment | 81 tests passed in random order; 62 of 62 browser checks through Nginx. Friends page checked by script in headless Edge with two temporary accounts (search, unknown name, send, reject, send again, accept, remove), with no sideways scrolling at phone width |
+| 2026-12-03 | Branch `feature/30-study-sessions` (#30, back end), development environment | 93 tests passed in random order (seed 8373200173). Removing the total-distance tie rule made its test fail, as it should. Browser checks not run, as there is no new page yet |
 
 ## What is not automated
 

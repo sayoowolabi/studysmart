@@ -40,6 +40,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
 - **User accounts** with a username and password only (no email or profile), using Django's own authentication. Searching the map needs no account. Users can delete their account from the account page, and repeated failed logins are blocked for 15 minutes.
 - **Friends**: search for someone by their whole username, send a request, and accept or reject requests. There is no list of users.
+- **Study sessions** (API only so far): friends share their locations, and PostGIS suggests the fairest place to meet. Exact locations stay hidden unless their owner shows them.
 - Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
 
 **Spatial operations (PostGIS, via GeoDjango)**
@@ -225,7 +226,7 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, settings) against a separate PostGIS test database | 81 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 93 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
 | Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 62 checks | `node frontend-tests/map-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
