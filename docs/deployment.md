@@ -189,6 +189,12 @@ If a source API is down, `sync_sources --snapshot` loads the committed October 2
 0 3 * * * cd /home/azureuser/studysmart && docker compose exec -T web python manage.py sync_sources >> /home/azureuser/sync.log 2>&1
 ```
 
+Add a second line to delete expired study sessions and their locations every 15 minutes:
+
+```cron
+*/15 * * * * cd /home/azureuser/studysmart && docker compose exec -T web python manage.py clear_expired_sessions >> /home/azureuser/sessions.log 2>&1
+```
+
 **8. Reach pgAdmin through an SSH tunnel** from the laptop. pgAdmin is never open to the internet.
 
 ```bash

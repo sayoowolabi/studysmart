@@ -11,11 +11,12 @@ The API is built with Django REST Framework.
 
 | Operation | Who |
 | --- | --- |
-| Every `GET`, except `/api/friends/` | Anyone, no login |
+| Every `GET`, except `/api/friends/` and `/api/sessions/` | Anyone, no login |
 | `POST /api/spaces/` | Users with the `spaces.add_studyspace` permission |
 | `PATCH /api/spaces/{id}/` | Users with `spaces.change_studyspace` |
 | `DELETE /api/spaces/{id}/` | Users with `spaces.delete_studyspace` |
 | Everything under `/api/friends/` | Any logged-in user, for their own friends and requests only |
+| Everything under `/api/sessions/` | Any logged-in user to start one; only its members after that |
 
 Authentication uses Django sessions: log in at `/admin/`, then use the browsable API, which includes the CSRF token. Writes without a valid CSRF token are rejected. HTTP Basic authentication is disabled because the local stack runs over plain HTTP. Superusers have all permissions.
 
@@ -39,6 +40,9 @@ Authentication uses Django sessions: log in at `/admin/`, then use the browsable
 | GET | [`/api/friends/search/`](#friends) | Find one person by whole username |
 | POST | [`/api/friends/{id}/accept/`](#friends) | Accept a request |
 | DELETE | [`/api/friends/{id}/`](#friends) | Reject or cancel a request, or remove a friend |
+| GET, POST | [`/api/sessions/`](#study-sessions) | Your current study sessions; start one |
+| GET | [`/api/sessions/{id}/`](#study-sessions) | One session and its suggested place |
+| POST, DELETE | [`/api/sessions/{id}/location/`](#study-sessions) | Share or take back your location |
 
 `PUT` is not offered (405); use `PATCH`. The area and sync-status endpoints are read-only.
 
@@ -361,6 +365,22 @@ Every friends endpoint needs a login (403 without one). `POST` and `DELETE` also
 - `POST /api/friends/{id}/accept/` accepts a request (200). Only the receiver can do this. Anyone else gets 404.
 - `DELETE /api/friends/{id}/` deletes a request or friendship (204). Only the two people in it can do this. Anyone else gets 404.
 - An unknown username answers 404: `{"detail": "There is no user called \"nobody\"."}`
+
+### Study sessions
+
+Every endpoint needs a login, and `POST` and `DELETE` need a CSRF token. A session ends 3 hours after it starts. After that it answers 404. Someone who is not a member gets 403.
+
+- `GET /api/sessions/` lists your current sessions.
+- `POST /api/sessions/` with `{"usernames": ["brian"], "open_now": false}` starts one (201). You can invite 1 to 7 people, and all must be accepted friends (400 if not). `open_now` leaves out places known to be closed.
+- `GET /api/sessions/{id}/` shows the members and the suggested place.
+- `POST /api/sessions/{id}/location/` with `{"lat": 53.35, "lng": -6.27, "show_exact": false}` shares or updates your location.
+- `DELETE /api/sessions/{id}/location/` takes your location back.
+
+`state` is `waiting` (fewer than two people have shared), `suggested` or `no_space_found` (nothing within 5 km of the middle point).
+
+Other members see your `location`, `distance_m` and `line` only if you send `show_exact: true`. Otherwise these are `null`. Everyone sees `walking_minutes`, a rough time for a straight line at 1.3 m/s.
+
+The suggested place is the one where the longest trip is shortest. Trips are rounded to a metre. A tie goes to the smaller total distance, then the lower ID.
 
 ## Errors
 

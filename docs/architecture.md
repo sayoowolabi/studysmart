@@ -131,6 +131,7 @@ API URLs reach the JavaScript through `data-` attributes rendered with `{% url %
 | [social/views.py](../social/views.py), [social/forms.py](../social/forms.py) | **User accounts** (a separate `social` app under `/accounts/`): sign-up with Django's `UserCreationForm` (username and password only), login and logout with Django's own views, and an account page where users delete their account after typing their password again |
 | [social/login_limit.py](../social/login_limit.py) | Blocks a username and IP address pair for 15 minutes after 5 failed logins, counted in Django's cache |
 | [social/models.py](../social/models.py), [social/friends_api.py](../social/friends_api.py) | **Friends**: the `FriendRequest` table and the `/api/friends/` endpoints. Every query starts from the logged-in user. The page at `/accounts/friends/` uses [friends.js](../social/static/social/js/friends.js) |
+| [social/meeting.py](../social/meeting.py), [social/sessions_api.py](../social/sessions_api.py) | **Study sessions**: the fairest-place search in PostGIS and the `/api/sessions/` endpoints. `clear_expired_sessions` deletes old sessions |
 | [studysmart/settings.py](../studysmart/settings.py) | Environment-based configuration; fails fast on missing secrets |
 
 ## Docker services

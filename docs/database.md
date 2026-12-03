@@ -71,6 +71,26 @@ erDiagram
         varchar status "pending or accepted"
         timestamptz created
     }
+    AuthUser ||--o{ StudySession : "host"
+    AuthUser ||--o{ SessionMember : "user"
+    StudySession ||--o{ SessionMember : "members"
+    StudySpace |o--o{ StudySession : "suggested_space"
+    StudySession {
+        bigint id PK
+        integer host_id FK "cascade delete"
+        bigint suggested_space_id FK "nullable; emptied if the space is deleted"
+        boolean open_now
+        timestamptz created
+        timestamptz expires_at "3 hours after it starts"
+    }
+    SessionMember {
+        bigint id PK
+        bigint session_id FK "cascade delete"
+        integer user_id FK "cascade delete"
+        geometry location "nullable Point, 4326"
+        boolean show_exact "default false"
+        timestamptz shared_at "nullable"
+    }
     SyncRun {
         bigint id PK
         varchar dataset "dcc-libraries, osm-cafes or dcc-administrative-areas"
@@ -135,9 +155,11 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 
 **OpeningPeriod**: one row per opening period per weekday, rebuilt by `StudySpace.save()` whenever `opening_hours` changes (in the same transaction). For example `Mo-Fr 09:00-17:00` becomes five rows with `opens = 540` and `closes = 1020`. A period past midnight, such as `18:00-02:00`, becomes two rows, one on each day. The open-now filter asks PostgreSQL whether a row covers the current weekday and minute (`EXISTS`), so it runs in the database before `ORDER BY` and `LIMIT`. The raw text stays the source of truth, so the rows can always be rebuilt.
 
-**User accounts** use Django's built-in `auth_user` table, so they needed no new table. Only `username` and `password` are filled in. The password column holds a PBKDF2-SHA256 hash, never the password itself. `email`, `first_name` and `last_name` stay empty. Study sessions (#30) will link to `auth_user` with foreign keys that are deleted with the user.
+**User accounts** use Django's built-in `auth_user` table, so they needed no new table. Only `username` and `password` are filled in. The password column holds a PBKDF2-SHA256 hash, never the password itself. `email`, `first_name` and `last_name` stay empty. Friends and study sessions link to it with foreign keys that are deleted with the user.
 
 **FriendRequest**: one row per pair of people. `pending` is a request and `accepted` is a friendship. Rejecting, cancelling or removing a friend deletes the row, and so does deleting either account.
+
+**StudySession** and **SessionMember**: a session and the people in it. `location` is empty until a person shares it, and `clear_expired_sessions` deletes old sessions with their locations. Distances use `geography`, so they are in metres. The search casts each space's point to `geography`, so it does not use the GiST index, which is fine for about 650 rows.
 
 ### Relationships
 
@@ -165,6 +187,8 @@ Read from the running database (`pg_indexes`, `pg_constraint`):
 | `spaces_openingperiod` | `opening_weekday_valid`, `opening_period_valid` | Check | `weekday` 0 to 6; `opens < closes <= 1440` |
 | `social_friendrequest` | `one_friend_request_per_pair` | Unique on the smaller and larger user ID | One row per pair, whoever asked first |
 | `social_friendrequest` | `no_friend_request_to_self` | Check | Nobody can add themselves |
+| `social_sessionmember` | `one_membership_per_session` | Unique (`session_id`, `user_id`) | Nobody is in a session twice |
+| `social_studysession` | `social_studysession_expires_at_…` | B-tree on `expires_at` | Finds expired sessions |
 | `spaces_administrativearea` | `spaces_administrativearea_boundary_…_id` | GiST on `boundary` | Spatial index available to `ST_Intersects` and `ST_Covers` |
 | `spaces_administrativearea` | `unique_administrative_area_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
 | both | `…_pkey`; `…_source_srid_check` | Primary key; check `source_srid >= 0` | |
