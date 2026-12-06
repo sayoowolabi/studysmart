@@ -61,6 +61,12 @@ def friends(request):
 
 
 @login_required
+def sessions(request):
+    # The page is only a shell. The study session screen is built in issue #30.
+    return render(request, "social/sessions.html")
+
+
+@login_required
 @require_POST
 def delete_account(request):
     user = request.user

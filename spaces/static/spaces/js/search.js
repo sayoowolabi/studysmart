@@ -4,7 +4,7 @@
  * 1. The user sets a starting point: a university campus, their current location,
  *    or a point picked on the map ("Pick on map" mode).
  * 2. The user sets filters for radius, number of results, type and confirmed café facilities.
- * 3. The nearest matches (10 by default) appear as numbered cards and matching numbered markers.
+ * 3. The nearest matches (10 by default) appear as numbered results and matching numbered markers.
  * Every change runs the search again automatically, always with the same filters.
  *   No starting point: every matching space       GET /api/spaces/?filters&page_size=1000 (all pages)
  *   Starting point: matches within the radius     GET /api/spaces/nearby/?lat&lng&radius&filters
@@ -18,10 +18,9 @@ import {NetworkError, fetchJson, isAbortError} from "./api.js";
 import {loadLastSearch, saveLastSearch, savedTimeText} from "./last-search.js";
 import {formatDistance, setMarkerHighlight, showSpaces} from "./markers.js";
 import {clearResults, markActiveResult, renderLoading, renderResults} from "./results.js";
+import {collapseSheet, expandSheet, isPhone, mapPadding} from "./sheet.js";
 import {clearStatus, setStatus} from "./status.js";
 
-// Matches the CSS breakpoint where the panel becomes a separate scrolling column.
-const LARGE_SCREEN = window.matchMedia("(min-width: 992px)");
 const GEOLOCATION_OPTIONS = {enableHighAccuracy: false, timeout: 10000, maximumAge: 60000};
 const GEOLOCATION_ERRORS = {
     1: "Location access was denied. Choose a campus or pick a point on the map instead.",
@@ -68,9 +67,6 @@ export function initSearch(map, layers, urls) {
     element("search-form").addEventListener("submit", (event) => event.preventDefault());
     element("reset-filters").addEventListener("click", resetFilters);
     element("widen-radius").addEventListener("click", widenRadius);
-    if (!LARGE_SCREEN.matches) {
-        element("filters-details").open = false; // Keeps the map near the top on phones and tablets.
-    }
     element("show-nearest").addEventListener("click", () => {
         state.showNearest = true;
         runSearch();
@@ -106,7 +102,7 @@ function useMyLocation() {
         return;
     }
     setLocateBusy(true);
-    element("location-text").textContent = "Finding your location…";
+    updateLocationText("Finding your location…");
     navigator.geolocation.getCurrentPosition(
         (position) => {
             setLocateBusy(false);
@@ -135,8 +131,7 @@ function startChoosing() {
     element("choose-banner").hidden = false;
     element("choose-label").textContent = "Cancel picking";
     element("choose-location").setAttribute("aria-pressed", "true");
-    // On tablets and phones the map is below the controls, so bring it into view.
-    element("map").scrollIntoView({block: "nearest"});
+    collapseSheet(); // On phones the sheet moves down, so the map can be tapped.
 }
 
 function stopChoosing() {
@@ -175,8 +170,9 @@ function clearOrigin() {
     rerun();
 }
 
-function updateLocationText() {
-    element("location-text").textContent = state.origin ? `Starting from ${state.origin.label}` : "No starting point yet.";
+function updateLocationText(text) {
+    element("location-text").textContent = text ?? (state.origin ? `Starting from ${state.origin.label}` : "");
+    element("location-status").hidden = !element("location-text").textContent;
     element("clear-location").hidden = !state.origin;
 }
 
@@ -213,23 +209,21 @@ function widenRadius() {
     rerun();
 }
 
-/* One line describing the current filters, shown beside the "Filters" heading. */
+/*
+ * Beside "More filters", lists the choices made inside it, because they cannot be seen while it is closed.
+ * The chips in the main row show their own state.
+ */
 function updateFilterSummary() {
-    const types = selectedTypes();
-    const typeText = types.length === 2 ? "All types" : types.length === 1 ? (types[0] === "cafe" ? "Cafés" : "Libraries") : "No type";
-    const facilities = document.querySelectorAll('input[name="facility"]:checked').length;
-    const parts = [formatDistance(selectedRadius()), typeText];
+    const parts = [];
     const defaultSize = Number(document.querySelector('input[name="result-size"]').value);
     if (selectedResultSize() !== defaultSize) {
         parts.push(`${selectedResultSize()} results`);
     }
+    const facilities = document.querySelectorAll('input[name="facility"]:checked').length;
     if (facilities > 0) {
         parts.push(`${facilities} café ${facilities === 1 ? "filter" : "filters"}`);
     }
-    if (element("open-now").checked) {
-        parts.push("Open now");
-    }
-    element("filter-summary").textContent = parts.join(" · ");
+    element("filter-summary").textContent = parts.join(", ");
 }
 
 function selectedTypes() {
@@ -386,13 +380,14 @@ async function searchNearby() {
 
     const within = `within ${formatDistance(radius)}`;
     if (spaces.length === 0) {
-        state.map.fitBounds(circle.getBounds(), {padding: [20, 20]});
+        state.map.fitBounds(circle.getBounds(), mapPadding());
         showSummary(noMatchesText(`No study spaces match your filters ${within}.`)
             + " StudySmart covers the Dublin City Council area.");
         showActions(true);
         return;
     }
     fitTo(top);
+    expandSheet();
     const noun = spaces.length === 1 ? "study space" : "study spaces";
     const text = `Showing ${top.length} of ${spaces.length} nearby ${noun} (${within}), nearest first.`;
     showSummary(text);
@@ -465,6 +460,7 @@ async function showNearestMatch() {
         style: {color: "#2b2a33", weight: 2, dashArray: "4 6", className: "nearest-line"}, interactive: false,
     }).addTo(state.overlay);
     fitTo([space]);
+    expandSheet();
     selectResult(space.id, {fromMap: true});
     const text = `Nothing matched within ${formatDistance(selectedRadius())}. `
         + `The nearest match is ${space.name}, ${formatDistance(space.distance_m)} away.`;
@@ -502,7 +498,7 @@ function showLastSearch() {
             .addTo(state.overlay);
         points.push([saved.origin.lat, saved.origin.lng]);
     }
-    state.map.fitBounds(L.latLngBounds(points), {padding: [40, 40], maxZoom: 16});
+    state.map.fitBounds(L.latLngBounds(points), {...mapPadding(), maxZoom: 16});
     setStatus(`Offline: showing results from ${savedTimeText(saved.savedAt)}`, "warning");
     showSummary(`You're offline. ${saved.summary}`);
     return true;
@@ -531,7 +527,7 @@ function display(spaces, {numbered = false} = {}) {
 
 function fitTo(spaces) {
     const points = [state.origin.latlng, ...spaces.map((space) => [space.latitude, space.longitude])];
-    state.map.fitBounds(L.latLngBounds(points), {padding: [40, 40], maxZoom: 16});
+    state.map.fitBounds(L.latLngBounds(points), {...mapPadding(), maxZoom: 16});
 }
 
 function showSummary(text) {
@@ -572,15 +568,13 @@ function selectResult(id, {fromMap = false} = {}) {
     setMarkerHighlight(marker, true);
 
     if (fromMap) {
-        // Only the large-screen panel scrolls on its own. On phones this would scroll the map away.
-        if (LARGE_SCREEN.matches) {
+        // On phones the sheet stays where it is, so the marker's popup stays in view.
+        if (!isPhone()) {
             card.scrollIntoView({block: "nearest"});
         }
         return;
     }
+    collapseSheet(); // On phones the sheet moves down, so the marker and its popup can be seen.
     state.map.setView(marker.getLatLng(), Math.max(state.map.getZoom(), 16));
     marker.openPopup();
-    if (!LARGE_SCREEN.matches) {
-        element("map").scrollIntoView({block: "nearest"});
-    }
 }

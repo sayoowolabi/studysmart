@@ -10,18 +10,21 @@
 }
 
 /*
- * Palette: warm cream background, soft indigo accent, teal libraries and terracotta cafés.
+ * Palette: cool grey background, white surfaces, the brand indigo, teal libraries and terracotta cafés.
+ * The deep indigo is kept for the one strong surface, the "Study with friends" card.
  * Text and marker colours keep at least 4.5:1 contrast against their backgrounds.
  */
 :root {
     --ss-font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --ss-bg: #faf7f2;
+    --ss-bg: #f4f3f8;
     --ss-surface: #ffffff;
-    --ss-border: #ece6dc;
-    --ss-text: #2b2a33;
-    --ss-text-muted: #6b6878;
+    --ss-surface-sunk: #efeef5;
+    --ss-border: #e3e1ec;
+    --ss-text: #23212e;
+    --ss-text-muted: #5f5c6e;
     --ss-accent: #5a54d6;
     --ss-accent-dark: #4842b8;
+    --ss-accent-deep: #302b85;
     --ss-accent-soft: #eeedfd;
     --ss-library: #2a6f97;
     --ss-library-soft: #e3f0f7;
@@ -30,10 +33,13 @@
     --ss-yes: #2f7d52;
     --ss-yes-soft: #e4f4ea;
     --ss-highlight: #ffc93c;
-    --ss-radius: 16px;
-    --ss-shadow: 0 1px 2px rgba(60, 45, 20, 0.05), 0 4px 12px rgba(60, 45, 20, 0.06);
-    --ss-shadow-hover: 0 2px 4px rgba(60, 45, 20, 0.06), 0 8px 20px rgba(60, 45, 20, 0.1);
-    --ss-panel-width: 26rem;
+    --ss-radius: 14px;
+    --ss-radius-large: 20px;
+    --ss-float-shadow: 0 2px 6px rgba(35, 33, 46, 0.08), 0 12px 32px rgba(35, 33, 46, 0.14);
+    --ss-control-shadow: 0 1px 3px rgba(35, 33, 46, 0.18);
+    --ss-panel-width: 24rem;
+    --ss-header-height: 3.5rem;
+    --ss-tab-height: 3.75rem;
 
     /* Bootstrap's own variables, so its buttons, links and text use the same palette. */
     --bs-body-font-family: var(--ss-font);
@@ -73,16 +79,18 @@
 }
 
 .btn {
-    --bs-btn-font-weight: 600;
+    --bs-btn-font-weight: 700;
     border-radius: 999px;
 }
 
+.form-control,
 .form-select {
     background-color: var(--ss-surface);
     border-color: var(--ss-border);
     border-radius: 12px;
 }
 
+.form-control:focus,
 .form-select:focus {
     border-color: var(--ss-accent);
     box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
@@ -93,12 +101,22 @@
     font-family: var(--ss-font);
 }
 
-/* ---------- Page layout ----------
- * On large screens the header sits above a fixed-height row with the scrolling panel and the map.
- * Below 992px the whole page scrolls. The two parts of .panel are placed around the map
- * (controls, map, results) using display: contents and order.
+.icon {
+    width: 1.1em;
+    height: 1.1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- Page frame ----------
+ * Every page is a column: the header, the page itself, and on phones the tab bar.
+ * The map page fills the screen exactly. Other pages scroll inside their main area.
  */
-body.app {
+body {
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -107,24 +125,37 @@ body.app {
     background: var(--ss-bg);
 }
 
+body > main {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.page-main {
+    overflow-y: auto;
+}
+
+/* ---------- Header ---------- */
 .app-header {
     display: flex;
-    flex-wrap: wrap; /* On a narrow phone the header buttons move to a second line instead of overflowing. */
-    align-items: baseline;
+    align-items: center;
     gap: 0.75rem;
-    padding: 0.6rem 1rem;
+    min-height: var(--ss-header-height);
+    padding: 0.4rem 0.75rem 0.4rem 1rem;
     background: var(--ss-surface);
     border-bottom: 1px solid var(--ss-border);
+    position: relative;
+    z-index: 1100; /* Above the map's controls. */
 }
 
 .brand {
     display: inline-flex;
-    margin: 0; /* The brand is the page's <h1>. This keeps the header's size and spacing. */
     align-items: center;
     gap: 0.5rem;
+    color: inherit;
     font-weight: 800;
     font-size: 1.2rem;
     letter-spacing: -0.01em;
+    text-decoration: none;
 }
 
 /* The app icon (icons/icon.svg), the same picture the installed app uses. */
@@ -134,124 +165,900 @@ body.app {
     height: 2rem;
 }
 
-.brand-tagline {
-    color: var(--ss-text-muted);
-    font-size: 0.875rem;
-}
-
-.app-layout {
+.app-nav {
     display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
 }
 
-.panel {
-    flex: 0 0 var(--ss-panel-width);
-    overflow-y: auto;
-    padding: 1rem;
-    border-right: 1px solid var(--ss-border);
-    background: linear-gradient(180deg, #f6f1ff 0, var(--ss-bg) 14rem);
+/* Quiet header links. Only "Study with friends" is a filled button. */
+.nav-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ss-text);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
 }
 
-.map-wrapper {
+.nav-link-btn:hover,
+.nav-link-btn[aria-current="page"] {
+    background: var(--ss-surface-sunk);
+    color: var(--ss-text);
+}
+
+/* display: inline-flex above would otherwise show the install button while it is hidden. */
+.nav-link-btn[hidden],
+.nav-cta[hidden] {
+    display: none;
+}
+
+.nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-right: 0.25rem;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    background: var(--ss-accent);
+    color: #fff;
+    font-size: 0.9375rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.nav-cta:hover {
+    background: var(--ss-accent-dark);
+    color: #fff;
+}
+
+.nav-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-left: 0.25rem;
+    border-radius: 50%;
+    background: var(--ss-accent-deep);
+    color: #fff;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.nav-avatar:hover {
+    background: var(--ss-accent);
+    color: #fff;
+}
+
+.nav-link-btn:focus-visible,
+.nav-cta:focus-visible,
+.nav-avatar:focus-visible,
+.tab:focus-visible {
+    outline: 3px solid var(--ss-accent);
+    outline-offset: 2px;
+}
+
+/* ---------- Tab bar (phones only) ---------- */
+.tab-bar {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    /* On phones the account links move from the header to the tab bar. */
+    .desktop-only { display: none !important; }
+    .nav-text { display: none; }
+
+    .tab-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        flex: none;
+        min-height: var(--ss-tab-height);
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--ss-surface);
+        border-top: 1px solid var(--ss-border);
+        position: relative;
+        z-index: 1100;
+    }
+
+    .tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        color: var(--ss-text-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .tab .icon {
+        width: 1.4rem;
+        height: 1.4rem;
+    }
+
+    .tab[aria-current="page"] {
+        color: var(--ss-accent);
+    }
+}
+
+/* ---------- Map page layout ----------
+ * The map fills everything below the header. The panel floats over it on the left on
+ * tablets and desktops. On phones the panel is a bottom sheet that slides up over the map.
+ */
+.app-layout {
     position: relative;
-    flex: 1 1 auto;
-    min-width: 0;
 }
 
+.map-wrapper,
 .map {
     position: absolute;
     inset: 0;
 }
 
-@media (max-width: 991.98px) {
-    body.app {
-        height: auto;
-    }
-
-    .app-layout {
-        flex-direction: column;
-    }
-
-    .panel {
-        display: contents; /* Its children become items of .app-layout, so they can be ordered. */
-    }
-
-    .panel-controls { order: 1; padding: 1rem 1rem 0; }
-    .map-wrapper { order: 2; flex: none; height: 55vh; height: 55dvh; }
-    .panel-results { order: 3; margin: 1rem; }
+.panel {
+    position: absolute;
+    z-index: 1050; /* Above Leaflet's panes and controls. */
+    top: 0.75rem;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    width: var(--ss-panel-width);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--ss-surface);
+    border-radius: var(--ss-radius-large);
+    box-shadow: var(--ss-float-shadow);
 }
 
-@media (max-width: 575.98px) {
-    .brand-tagline { display: none; }
-    /* Room for "Install app" and "About" side by side on a phone: no icons and no wrapping. */
-    .app-nav { gap: 0.35rem; }
-    .nav-pill { padding: 0.3rem 0.7rem; white-space: nowrap; }
-    .nav-pill .icon { display: none; }
-    /* Sign up and Log out are left out on phones. They are on the login and account pages.
-       Two class names, so this wins over .nav-pill and .nav-form further down the file. */
-    .app-nav .nav-pill-wide { display: none; }
+.panel-controls {
+    padding: 1rem 1rem 0.75rem;
+    border-bottom: 1px solid var(--ss-border);
 }
 
-/* Header buttons. The link to the other page, and Install app when the browser allows it. */
-.app-nav {
-    display: flex;
-    gap: 0.5rem;
-    margin-left: auto;
-    align-self: center;
+.panel-results {
+    padding: 1rem;
 }
 
-/* display: inline-flex below would otherwise show the install button while it is hidden. */
-.nav-pill[hidden] {
+/* The handle only exists on phones. */
+.sheet-handle {
     display: none;
 }
 
-.nav-pill {
+@media (max-width: 767.98px) {
+    .panel {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        height: var(--sheet-height, 10.25rem);
+        border-radius: var(--ss-radius-large) var(--ss-radius-large) 0 0;
+        transition: height 0.25s ease;
+    }
+
+    .panel[data-sheet="peek"] { --sheet-height: 10.25rem; overflow: hidden; }
+    .panel[data-sheet="half"] { --sheet-height: 52%; }
+    .panel[data-sheet="full"] { --sheet-height: calc(100% - 0.75rem); }
+    .panel.is-dragging { transition: none; }
+
+    /* A full-width strip at the top of the sheet, so it is easy to drag or tap. */
+    .sheet-handle {
+        display: flex;
+        justify-content: center;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        width: 100%;
+        padding: 0.5rem 0 0.35rem;
+        border: 0;
+        background: var(--ss-surface);
+        touch-action: none; /* The drag is handled in sheet.js, not by scrolling the page. */
+        cursor: grab;
+    }
+
+    .sheet-handle::before {
+        content: "";
+        width: 2.5rem;
+        height: 0.3rem;
+        border-radius: 999px;
+        background: #c9c6d6;
+    }
+
+    .sheet-handle:focus-visible {
+        outline: none;
+    }
+
+    .sheet-handle:focus-visible::before {
+        background: var(--ss-accent);
+        box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+    }
+
+    .panel-controls { padding-top: 0.15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .panel { transition: none; }
+}
+
+/* ---------- Search bar ---------- */
+.searchbar {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.2rem 0.25rem 0.2rem 0.75rem;
+    border: 1px solid var(--ss-border);
+    border-radius: 999px;
+    background: var(--ss-surface-sunk);
+}
+
+.searchbar:focus-within {
+    border-color: var(--ss-accent);
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.searchbar > .icon {
+    color: var(--ss-text-muted);
+}
+
+.searchbar-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.5rem 1.75rem 0.5rem 0.4rem;
+    border: 0;
+    background-color: transparent;
+    background-position: right 0.4rem center;
+    font-weight: 700;
+    box-shadow: none !important;
+    text-overflow: ellipsis;
+}
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ss-accent);
+}
+
+.icon-btn .icon {
+    width: 1.3rem;
+    height: 1.3rem;
+}
+
+.icon-btn:hover,
+.icon-btn[aria-pressed="true"] {
+    background: var(--ss-accent-soft);
+}
+
+.icon-btn[aria-pressed="true"] {
+    color: var(--ss-accent-dark);
+    box-shadow: inset 0 0 0 2px var(--ss-accent);
+}
+
+.icon-btn:focus-visible {
+    outline: 3px solid var(--ss-accent);
+    outline-offset: 1px;
+}
+
+.icon-btn:disabled {
+    opacity: 0.5;
+}
+
+.location-status:not([hidden]) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.5rem 0.25rem 0;
+    font-size: 0.8125rem;
+    color: var(--ss-text-muted);
+}
+
+.coverage-note,
+.location-error {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem 0.65rem;
+    border-radius: 10px;
+    font-size: 0.8125rem;
+}
+
+.coverage-note { background: #fff6e0; color: #6b4e00; }
+.location-error { background: #fdecec; color: #8a1c1c; }
+
+/* ---------- Filter chips ----------
+ * One row that scrolls sideways. Each fieldset is a group of chips with a hidden legend.
+ */
+.chip-scroller {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.75rem -1rem 0;
+    padding: 0.1rem 1rem 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Fades the right edge, so it is clear that more chips are hidden there. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.chip-scroller::-webkit-scrollbar { display: none; }
+
+.chip-group {
+    display: flex;
+    flex: none;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.chip-group + .chip-group {
+    padding-left: 0.4rem;
+    border-left: 1px solid var(--ss-border);
+}
+
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.chip {
+    --bs-btn-padding-y: 0.3rem;
+    --bs-btn-padding-x: 0.75rem;
+    --bs-btn-font-size: 0.8125rem;
+    --bs-btn-font-weight: 700;
+    flex: none;
+    border: 1px solid var(--ss-border);
+    border-radius: 999px;
+    background: var(--ss-surface);
+    white-space: nowrap;
+}
+
+.btn-check:checked + .chip {
+    background: var(--ss-accent-deep);
+    border-color: var(--ss-accent-deep);
+    color: #fff;
+}
+
+.btn-check:focus-visible + .chip {
+    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.btn-check:checked + .chip .chip-count {
+    color: inherit;
+}
+
+.chip-count {
+    color: var(--ss-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* "More filters": the rarer filters, closed until it is opened. */
+.more-filters {
+    margin-top: 0.5rem;
+}
+
+.more-filters-summary {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--ss-accent-soft);
+    padding: 0.2rem 0.25rem;
     color: var(--ss-accent-dark);
-    font-size: 0.9rem;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.more-filters-summary::-webkit-details-marker { display: none; }
+
+.more-filters-summary::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-0.1rem) rotate(45deg);
+    transition: transform 0.15s;
+}
+
+.more-filters[open] .more-filters-summary::after {
+    transform: translateY(0.1rem) rotate(-135deg);
+}
+
+.more-filters-summary:focus-visible {
+    outline: 3px solid var(--ss-accent);
+}
+
+.filter-summary {
+    color: var(--ss-text-muted);
+    font-weight: 600;
+}
+
+.filter-summary:not(:empty)::before {
+    content: "(";
+}
+
+.filter-summary:not(:empty)::after {
+    content: ")";
+}
+
+.filters-body {
+    margin-top: 0.5rem;
+    padding: 0.75rem;
+    border-radius: var(--ss-radius);
+    background: var(--ss-surface-sunk);
+}
+
+.filter-group {
+    margin-bottom: 0.75rem;
+}
+
+.filter-legend {
+    float: none;
+    margin-bottom: 0.35rem;
+    font-size: 0.8125rem;
     font-weight: 700;
-    text-decoration: none;
-    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
-.nav-pill:hover,
-.nav-pill:focus-visible {
-    background: var(--ss-accent);
+.filter-help {
+    margin: 0.4rem 0 0;
+    font-size: 0.75rem;
+    color: var(--ss-text-muted);
+}
+
+/* ---------- Study with friends card ----------
+ * The one strong surface on the map page, because study sessions are a main feature.
+ */
+.friends-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin: 1rem 1rem 0;
+    padding: 0.9rem 1rem;
+    border-radius: var(--ss-radius);
+    background: var(--ss-accent-deep);
     color: #fff;
-    box-shadow: var(--ss-shadow-hover);
+    text-decoration: none;
 }
 
-.nav-pill:focus-visible {
-    outline: 3px solid var(--bs-focus-ring-color);
+.friends-card:hover {
+    background: #3a3499;
+    color: #fff;
+}
+
+.friends-card:focus-visible {
+    outline: 3px solid var(--ss-highlight);
     outline-offset: 2px;
 }
 
-/* The Log out button sits in a form, which should not change the header's layout. */
-.nav-form {
+.friends-card-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.friends-card-icon .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.friends-card-text {
     display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.friends-card-title {
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.friends-card-body {
+    font-size: 0.8125rem;
+    color: #dcdaf7;
+    line-height: 1.35;
+}
+
+/* On phones the card is one line, so the first results still show above the fold. The Sessions tab is always there too. */
+@media (max-width: 767.98px) {
+    .friends-card { padding: 0.6rem 0.85rem; }
+    .friends-card-icon { width: 2.25rem; height: 2.25rem; }
+    .friends-card-body { display: none; }
+}
+
+/* ---------- Results ---------- */
+.results-heading {
+    margin: 0 0 0.25rem;
+    font-size: 1.0625rem;
+    font-weight: 800;
+}
+
+.results-summary {
+    margin-bottom: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--ss-text-muted);
+}
+
+/* :not([hidden]) is needed because display: block here would otherwise override the hidden attribute. */
+.results-areas:not([hidden]) {
+    display: block;
+    margin-top: 0.25rem;
+}
+
+/* Results are rows in one list, divided by lines, not separate boxes. */
+.result-list {
+    list-style: none;
+    margin: 0 -0.5rem;
+    padding: 0;
+}
+
+.result-list > li + li {
+    border-top: 1px solid var(--ss-border);
+}
+
+.result-card {
+    display: flex;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.7rem 0.5rem;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 12px;
+}
+
+.result-card:hover {
+    background: var(--ss-surface-sunk);
+}
+
+.result-card:focus-visible {
+    outline: 3px solid var(--ss-accent);
+    outline-offset: -3px;
+}
+
+.result-card[aria-current="true"] {
+    background: var(--ss-accent-soft);
+}
+
+/* Category illustration, deliberately icon-like so it is not mistaken for a photo. */
+.result-thumb {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2.75rem;
+    height: 2.75rem;
+    border-radius: 12px;
+}
+
+.result-thumb .icon { width: 1.4rem; height: 1.4rem; }
+.result-thumb--library { background: var(--ss-library-soft); color: var(--ss-library); }
+.result-thumb--cafe { background: var(--ss-cafe-soft); color: var(--ss-cafe); }
+
+.result-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+}
+
+.result-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.result-number {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--ss-text);
+    color: #fff;
+    font-size: 0.75rem;
+}
+
+.result-meta {
+    font-size: 0.8125rem;
+    color: var(--ss-text-muted);
+}
+
+.facility-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.2rem;
+}
+
+.facility {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: var(--ss-surface-sunk);
+    color: var(--ss-text-muted);
+}
+
+.facility--yes { background: var(--ss-yes-soft); color: var(--ss-yes); }
+.facility--unknown { background: none; padding-left: 0; font-style: italic; }
+
+.results-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.panel-footer {
+    margin: 1rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--ss-border);
+    font-size: 0.75rem;
+    color: var(--ss-text-muted);
+}
+
+/* Loading placeholders */
+.result-skeleton {
+    height: 4.2rem;
+    margin: 0.4rem 0.5rem;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #ecebf2 25%, #f6f5fa 50%, #ecebf2 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+}
+
+.result-list > .result-skeleton + .result-skeleton {
+    border-top: 0;
+}
+
+@keyframes shimmer {
+    to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .result-skeleton { animation: none; }
+    .more-filters-summary::after { transition: none; }
+}
+
+/* Opening-hours line on result cards and popups. Unknown is grey and never shown as closed. */
+.result-hours {
+    display: block;
+    margin-top: 0.1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.result-hours--open { color: var(--ss-yes); }
+.result-hours--closing { color: #a15c00; }
+.result-hours--closed { color: var(--ss-cafe); }
+.result-hours--unknown { color: var(--ss-text-muted); font-weight: 400; }
+
+/* ---------- Map overlays ----------
+ * On tablets and desktops the panel covers the left of the map, so the overlays sit to its right.
+ */
+.map-messages,
+.map-legend {
+    position: absolute;
+    z-index: 1000; /* Leaflet's own controls use 1000. */
+}
+
+.map-messages {
+    top: 0.75rem;
+    left: calc(var(--ss-panel-width) + 1.5rem);
+    right: 4rem; /* Leaves room for the layer and zoom controls. */
+    max-width: 28rem;
+}
+
+.map-messages .alert {
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    border-radius: 12px;
+    box-shadow: var(--ss-control-shadow);
+}
+
+.choose-banner:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.map-legend {
+    right: 0.75rem;
+    bottom: 1.75rem; /* Clears the attribution bar. */
+    padding: 0.4rem 0.65rem;
+    font-size: 0.8125rem;
+    background: var(--ss-surface);
+    border-radius: 12px;
+    box-shadow: var(--ss-control-shadow);
+}
+
+.map-legend ul {
+    list-style: none;
     margin: 0;
+    padding: 0;
 }
 
-button.nav-pill {
-    cursor: pointer;
+.map-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.15rem 0;
 }
 
-/* ---------- Account pages (sign up, log in, your account) ---------- */
-.account-content {
+/* "Study spaces updated 3 hours ago" under the legend. */
+.legend-note {
+    margin: 0.25rem 0 0;
+    color: var(--ss-text-muted);
+    font-size: 0.75rem;
+}
+
+/* Leaflet's controls get the same rounded, soft look as the panel. */
+.leaflet-touch .leaflet-bar,
+.leaflet-touch .leaflet-control-layers {
+    border: 0;
+    border-radius: 12px;
+    box-shadow: var(--ss-control-shadow);
+}
+
+.leaflet-touch .leaflet-bar a:first-child { border-radius: 12px 12px 0 0; }
+.leaflet-touch .leaflet-bar a:last-child { border-radius: 0 0 12px 12px; }
+
+@media (max-width: 767.98px) {
+    /* Phones zoom with two fingers, so the zoom buttons are left out to keep the map clear. */
+    .leaflet-control-zoom { display: none; }
+
+    .map-legend {
+        top: 0.75rem;
+        right: auto;
+        bottom: auto;
+        left: 0.75rem;
+    }
+
+    .map-legend ul { display: flex; gap: 0.75rem; }
+    .map-legend li { margin: 0; }
+    .legend-note { display: none; }
+
+    .map-messages {
+        top: 3.5rem;
+        left: 0.75rem;
+        right: 0.75rem;
+        max-width: none;
+    }
+}
+
+/* "Pick on map" mode shows a crosshair cursor and a frame above the tiles. */
+.map.map--choosing { cursor: crosshair; }
+
+.map.map--choosing::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 999;
+    border: 4px solid var(--ss-accent);
+    pointer-events: none; /* Clicks still reach the map. */
+}
+
+.map--choosing .leaflet-marker-icon.leaflet-interactive { cursor: crosshair; }
+
+/* ---------- Markers ----------
+ * Libraries are squares and cafés circles, so type never depends on colour alone.
+ * Before a search they show a letter. After a search they show the result number.
+ */
+.space-marker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font: 800 12px/1 var(--ss-font);
+}
+
+.space-marker--library { background: var(--ss-library); border-radius: 4px; }
+.space-marker--cafe { background: var(--ss-cafe); border-radius: 50%; }
+
+/* The selected result is larger, with a yellow ring. Leaflet sets its size from iconSize. */
+.space-marker--highlight {
+    border: 3px solid var(--ss-highlight);
+    box-shadow: 0 0 0 3px var(--ss-text), 0 3px 8px rgba(0, 0, 0, 0.45);
+    font-size: 15px;
+}
+
+/* ---------- Popups ---------- */
+.leaflet-popup-content-wrapper { border-radius: var(--ss-radius); }
+.space-popup h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 0.25rem; }
+.space-popup p { margin: 0 0 0.5rem; }
+.space-popup .popup-distance { font-weight: 700; }
+.space-popup .result-hours { margin: 0 0 0.25rem; }
+
+.space-popup dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.1rem 0.75rem;
+    margin: 0 0 0.5rem;
+}
+
+.space-popup dd { margin: 0; }
+.space-popup .facility-unknown { color: var(--ss-text-muted); font-style: italic; }
+.space-popup .popup-note { color: var(--ss-text-muted); font-size: 0.75rem; margin: 0; }
+
+/* ---------- Content pages (About, account, friends, offline) ---------- */
+.page-content {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2rem 1rem 3rem;
+}
+
+.page-content--narrow {
     max-width: 32rem;
 }
 
-.account-card {
-    margin-bottom: 1.25rem;
+.page-content h1 {
+    margin-bottom: 0.5rem;
+    font-weight: 800;
+    font-size: 1.75rem;
+    letter-spacing: -0.01em;
 }
 
+.page-content h2 {
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.page-lead {
+    margin-bottom: 1.5rem;
+    font-size: 1.0625rem;
+    color: var(--ss-text-muted);
+}
+
+/* A plain white section. Used for groups of related content on content pages. */
+.page-section {
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+    background: var(--ss-surface);
+    border-radius: var(--ss-radius-large);
+}
+
+.page-section > :last-child {
+    margin-bottom: 0;
+}
+
+.page-steps li + li {
+    margin-top: 0.5rem;
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* ---------- Account pages ---------- */
 .form-errors {
     margin: 0.35rem 0 0;
     padding-left: 1.1rem;
@@ -306,7 +1113,7 @@ button.nav-pill {
     width: 2.75rem;
     height: 2.75rem;
     border-radius: 50%;
-    background: var(--ss-accent);
+    background: var(--ss-accent-deep);
     color: #fff;
     font-size: 1.2rem;
     font-weight: 800;
@@ -332,476 +1139,8 @@ button.nav-pill {
     gap: 0.5rem;
 }
 
-/* ---------- About page ---------- */
-.about-page {
-    background: var(--ss-bg);
-}
-
-.about-page .brand {
-    color: inherit;
-    text-decoration: none;
-}
-
-.about-content {
-    max-width: 46rem;
-    margin: 0 auto;
-    padding: 2rem 1rem 3rem;
-}
-
-.about-content h1 {
-    font-weight: 800;
-    font-size: 1.75rem;
-}
-
-.about-content h2 {
-    font-size: 1.1rem;
-    font-weight: 700;
-}
-
-.about-lead {
-    font-size: 1.1rem;
-    color: var(--ss-text-muted);
-}
-
-.about-steps li + li {
-    margin-top: 0.5rem;
-}
-
-/* ---------- Steps and controls ---------- */
-.step {
-    margin-bottom: 1rem;
-    padding: 1rem;
-    background: var(--ss-surface);
-    border: 1px solid var(--ss-border);
-    border-radius: var(--ss-radius);
-    box-shadow: var(--ss-shadow);
-}
-
-.step-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    font-size: 1.05rem;
-    font-weight: 800;
-}
-
-.step-number {
-    display: inline-grid;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 50%;
-    background: var(--ss-accent-soft);
-    color: var(--ss-accent);
-    font-size: 0.8rem;
-    font-weight: 800;
-}
-
-.location-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-}
-
-.location-actions .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-
-.icon {
-    width: 1.1em;
-    height: 1.1em;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.location-status {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: 0.6rem;
-    font-size: 0.875rem;
-    color: var(--ss-text-muted);
-}
-
-.coverage-note,
-.location-error {
-    margin: 0.5rem 0 0;
-    padding: 0.5rem 0.65rem;
-    border-radius: 8px;
-    font-size: 0.8125rem;
-}
-
-.coverage-note { background: #fff6e0; color: #6b4e00; }
-.location-error { background: #fdecec; color: #8a1c1c; }
-
-/* Collapsible filters. When closed, the summary line shows the current choices. */
-.filters-summary {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    list-style: none;
-    cursor: pointer;
-}
-
-.filters-summary::-webkit-details-marker { display: none; }
-
-.filters-summary::after {
-    content: "▾";
-    color: var(--ss-text-muted);
-    transition: transform 0.15s;
-}
-
-.filters:not([open]) .filters-summary::after { transform: rotate(-90deg); }
-
-.filter-summary {
-    flex: 1 1 auto;
-    text-align: right;
-    font-size: 0.8125rem;
-    color: var(--ss-text-muted);
-}
-
-.filters-body { margin-top: 0.75rem; }
-
-.filter-group {
-    margin-bottom: 0.75rem;
-}
-
-.filter-legend {
-    float: none;
-    margin-bottom: 0.35rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--ss-text-muted);
-}
-
-.chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-}
-
-.chip {
-    --bs-btn-padding-y: 0.3rem;
-    --bs-btn-padding-x: 0.75rem;
-    --bs-btn-font-size: 0.8125rem;
-    border: 1px solid var(--ss-border);
-    border-radius: 999px;
-    background: var(--ss-surface);
-}
-
-.btn-check:checked + .chip {
-    background: var(--ss-accent-soft);
-    border-color: var(--ss-accent);
-    color: var(--ss-accent);
-}
-
-.btn-check:focus-visible + .chip {
-    box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
-}
-
-.chip-count {
-    color: var(--ss-text-muted);
-    font-size: 0.75rem;
-}
-
-.filter-help {
-    margin: 0.4rem 0 0;
-    font-size: 0.75rem;
-    color: var(--ss-text-muted);
-}
-
-/* ---------- Results ---------- */
-.results-summary {
-    font-size: 0.875rem;
-    color: var(--ss-text-muted);
-}
-
-/* :not([hidden]) is needed because display: block here would otherwise override the hidden attribute. */
-.results-areas:not([hidden]) {
-    display: block;
-    margin-top: 0.25rem;
-}
-
-.result-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.5rem;
-}
-
-.result-card {
-    display: flex;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.6rem;
-    text-align: left;
-    background: var(--ss-surface);
-    border: 1px solid var(--ss-border);
-    border-radius: var(--ss-radius);
-    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
-}
-
-.result-card:hover {
-    border-color: #ddd3c4;
-    box-shadow: var(--ss-shadow-hover);
-    transform: translateY(-1px);
-}
-
-.result-card:focus-visible {
-    outline: 3px solid rgba(90, 84, 214, 0.45);
-    outline-offset: 1px;
-}
-
-.result-card[aria-current="true"] {
-    border-color: var(--ss-accent);
-    box-shadow: 0 0 0 2px var(--ss-accent-soft);
-}
-
-/* Category illustration, deliberately icon-like so it is not mistaken for a photo. */
-.result-thumb {
-    display: grid;
-    place-items: center;
-    flex: 0 0 3.5rem;
-    height: 3.5rem;
-    border-radius: 10px;
-}
-
-.result-thumb .icon { width: 1.75rem; height: 1.75rem; }
-.result-thumb--library { background: var(--ss-library-soft); color: var(--ss-library); }
-.result-thumb--cafe { background: var(--ss-cafe-soft); color: var(--ss-cafe); }
-
-.result-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    min-width: 0;
-}
-
-.result-title {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
-    font-weight: 600;
-    line-height: 1.25;
-}
-
-.result-number {
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.35rem;
-    height: 1.35rem;
-    border-radius: 50%;
-    background: var(--ss-accent);
-    color: #fff;
-    font-size: 0.75rem;
-}
-
-.result-meta {
-    font-size: 0.8125rem;
-    color: var(--ss-text-muted);
-}
-
-.facility-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin-top: 0.2rem;
-}
-
-.facility {
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    font-size: 0.75rem;
-    background: #f3efe8;
-    color: var(--ss-text-muted);
-}
-
-.facility--yes { background: var(--ss-yes-soft); color: var(--ss-yes); }
-.facility--unknown { background: none; padding-left: 0; font-style: italic; }
-
-.results-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-}
-
-/* Loading placeholders */
-.result-skeleton {
-    height: 4.8rem;
-    border-radius: var(--ss-radius);
-    background: linear-gradient(90deg, #f1ebe2 25%, #f8f4ee 50%, #f1ebe2 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.2s infinite;
-}
-
-@keyframes shimmer {
-    to { background-position: -200% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .result-skeleton { animation: none; }
-    .result-card { transition: none; }
-    .result-card:hover { transform: none; }
-    .nav-pill { transition: none; }
-}
-
-.about-data {
-    margin-top: 1rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--ss-border);
-    font-size: 0.875rem;
-}
-
-.about-data summary {
-    font-weight: 600;
-    cursor: pointer;
-}
-
-/* ---------- Map overlays ---------- */
-.map-messages,
-.map-legend {
-    position: absolute;
-    z-index: 1000; /* Leaflet's own controls use 1000. */
-}
-
-.map-messages {
-    top: 0.75rem;
-    left: 50%;
-    transform: translateX(-50%);
-    /* Leave room for the zoom control (left) and layer control (right). */
-    width: min(28rem, calc(100% - 8rem));
-}
-
-.map-messages .alert {
+/* Area counts on the About page. */
+.area-table {
     margin-bottom: 0.5rem;
-    padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
-    box-shadow: var(--ss-shadow);
 }
-
-.choose-banner:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-.map-legend {
-    left: 0.75rem;
-    bottom: 1.75rem; /* Clears the attribution bar. */
-    padding: 0.4rem 0.65rem;
-    font-size: 0.8125rem;
-    background: var(--ss-surface);
-    border-radius: 10px;
-    box-shadow: var(--ss-shadow);
-}
-
-.map-legend ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.map-legend li {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0.15rem 0;
-}
-
-/* Opening-hours line on result cards and popups. Unknown is grey and never shown as closed. */
-.result-hours {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.8125rem;
-    font-weight: 700;
-}
-
-.result-hours--open { color: var(--ss-yes); }
-.result-hours--closing { color: #a15c00; }
-.result-hours--closed { color: var(--ss-cafe); }
-.result-hours--unknown { color: var(--ss-text-muted); font-weight: 400; }
-
-.space-popup .result-hours {
-    margin: 0 0 0.25rem;
-}
-
-/* "Study spaces updated 3 hours ago" under the legend. */
-.legend-note {
-    margin: 0.25rem 0 0;
-    color: var(--ss-text-muted);
-    font-size: 0.75rem;
-}
-
-@media (max-width: 575.98px) {
-    .map-legend { bottom: 2.75rem; } /* The attribution wraps onto two lines on narrow screens. */
-}
-
-/* "Pick on map" mode shows a crosshair cursor and a blue frame above the tiles. */
-.map.map--choosing { cursor: crosshair; }
-
-.map.map--choosing::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 999;
-    border: 4px solid var(--ss-accent);
-    pointer-events: none; /* Clicks still reach the map. */
-}
-
-.map--choosing .leaflet-marker-icon.leaflet-interactive { cursor: crosshair; }
-
-/* ---------- Markers ----------
- * Libraries are squares and cafés circles, so type never depends on colour alone.
- * Before a search they show a letter. After a search they show the result number.
- */
-.space-marker {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border: 2px solid #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-    color: #fff;
-    font: 800 12px/1 var(--ss-font);
-}
-
-.space-marker--library { background: var(--ss-library); border-radius: 4px; }
-.space-marker--cafe { background: var(--ss-cafe); border-radius: 50%; }
-
-/* The selected result is larger, with a yellow ring. Leaflet sets its size from iconSize. */
-.space-marker--highlight {
-    border: 3px solid var(--ss-highlight);
-    box-shadow: 0 0 0 3px var(--ss-text), 0 3px 8px rgba(0, 0, 0, 0.45);
-    font-size: 15px;
-}
-
-/* ---------- Popups ---------- */
-.space-popup h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 0.25rem; }
-.space-popup p { margin: 0 0 0.5rem; }
-.space-popup .popup-distance { font-weight: 600; }
-
-.space-popup dl {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 0.1rem 0.75rem;
-    margin: 0 0 0.5rem;
-}
-
-.space-popup dd { margin: 0; }
-.space-popup .facility-unknown { color: var(--ss-text-muted); font-style: italic; }
-.space-popup .popup-note { color: var(--ss-text-muted); font-size: 0.75rem; margin: 0; }

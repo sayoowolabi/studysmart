@@ -510,7 +510,7 @@ async function run() {
     await waitFor(summaryStartsWith(`Showing 10 of ${nearbyTcd.length}`));
     check("reset restores 1 km, 10 results, both types and no facilities", await evaluate(`document.getElementById("radius-1000").checked
         && document.getElementById("result-size-10").checked
-        && !document.querySelector('input[name="facility"]:checked')`) && await text("filter-summary") === "1.0 km · All types");
+        && !document.querySelector('input[name="facility"]:checked')`) && await text("filter-summary") === "");
 
     // Open now runs the search again with open_now=true, and every card shows an opening-hours line.
     check("every card shows an opening-hours line", await evaluate(`[...document.querySelectorAll(".result-card")].every((card) =>
@@ -521,7 +521,7 @@ async function run() {
     const openApi = await api(`/api/spaces/nearby/?lat=${TCD.lat}&lng=${TCD.lng}&radius=1000&open_now=true`);
     const openCards = await cards();
     check("open now runs the search again and matches the API", openCards.length === Math.min(10, openApi.length)
-        && openCards.every((card, i) => card.id === openApi[i].id) && (await text("filter-summary")).includes("Open now"),
+        && openCards.every((card, i) => card.id === openApi[i].id) && await evaluate(`document.getElementById("open-now").checked`),
         `${openCards.length} cards, API ${openApi.length}`);
     await click("reset-filters");
     await waitFor(summaryStartsWith(`Showing 10 of ${nearbyTcd.length}`));
@@ -638,53 +638,73 @@ async function run() {
     check("clear returns to all spaces", clearedMarkers === all.count && clearedCards === 0,
         `${clearedMarkers} markers, API ${all.count}, ${clearedCards} cards; ${await summary()}`);
 
-    // Responsive layouts.
+    // Responsive layouts. From 768px wide the panel floats over the left of the map.
+    // Below that it is a bottom sheet over the map, with a tab bar underneath.
     for (const [name, width, height, mobile] of [["desktop", 1366, 900, false], ["tablet", 768, 1024, true], ["phone", 390, 844, true]]) {
         await send("Emulation.setDeviceMetricsOverride", {width, height, deviceScaleFactor: 1, mobile});
         await send("Page.reload");
         await waitFor(`document.getElementById("results-summary")?.textContent.includes("match your filters")`);
-        check(`${name}: filters ${mobile ? "collapsed" : "open"} on load`, await evaluate(`document.getElementById("filters-details").open`) === !mobile);
-        await chooseCampus("tcd");
-        await waitFor(summaryStartsWith("Showing"));
-        await sleep(800);
-        const noSidewaysScroll = await evaluate("document.documentElement.scrollWidth <= innerWidth");
-        if (!mobile) {
-            const left = await evaluate(`["panel-controls", "map-wrapper"].map((c) => document.querySelector("." + c).getBoundingClientRect().left)`);
-            check("desktop: panel left of the map, no sideways scrolling", left[0] < left[1] && noSidewaysScroll);
+        check(`${name}: more filters closed on load`, !await evaluate(`document.getElementById("filters-details").open`));
+        const box = (selector) => `JSON.parse(JSON.stringify(document.querySelector("${selector}").getBoundingClientRect()))`;
+        if (width >= 768) {
+            await chooseCampus("tcd");
+            await waitFor(summaryStartsWith("Showing"));
+            await sleep(800);
+            const [panel, map] = [await evaluate(box("#panel")), await evaluate(box("#map"))];
+            check(`${name}: panel floats over the left of a full-width map, no sideways scrolling`,
+                map.left === 0 && map.width === width && panel.left > 0 && panel.right < width / 2 + 100
+                && !await evaluate(`getComputedStyle(document.querySelector(".tab-bar")).display !== "none"`)
+                && await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            // fitBounds is padded, so no numbered marker ends up hidden under the panel.
+            const hidden = await evaluate(`[...document.querySelectorAll(".space-marker")].filter((marker) => {
+                const b = marker.getBoundingClientRect();
+                return b.right < ${Math.round(panel.right)};
+            }).length`);
+            check(`${name}: no result marker is hidden under the panel`, hidden === 0, `${hidden} hidden`);
         } else {
-            const tops = await evaluate(`["panel-controls", "map-wrapper", "panel-results"].map((c) => document.querySelector("." + c).getBoundingClientRect().top + scrollY)`);
-            check(`${name}: controls, map, then results; no sideways scrolling`, tops[0] < tops[1] && tops[1] < tops[2] && noSidewaysScroll);
-            const mapTop = await evaluate(`document.getElementById("map").getBoundingClientRect().top`);
-            check(`${name}: map starts within the first screen`, mapTop < height * 0.6, `map top ${Math.round(mapTop)}px`);
-            // Jump straight to the results without smooth scrolling, so only the page's own scrolling is measured.
-            await evaluate(`scrollTo({top: document.querySelector(".panel-results").offsetTop, behavior: "instant"})`);
+            const sheet = () => evaluate(`document.getElementById("panel").dataset.sheet`);
+            const searchbar = await evaluate(box(".searchbar"));
+            const tabs = await evaluate(box(".tab-bar"));
+            check("phone: sheet starts low with the search bar on screen, tab bar at the bottom",
+                await sheet() === "peek" && searchbar.top > height / 2 && searchbar.bottom < tabs.top
+                && Math.round(tabs.bottom) === height && await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+            check("phone: the Sessions tab is there", await evaluate(`[...document.querySelectorAll(".tab")].some((tab) => tab.textContent.trim() === "Sessions" && tab.pathname === "/accounts/sessions/")`));
+            await chooseCampus("tcd");
+            await waitFor(summaryStartsWith("Showing"));
+            await sleep(800);
+            check("phone: results raise the sheet to half height", await sheet() === "half");
+            await screenshot(name);
+            // Tapping a result lowers the sheet, so the marker and its popup are in view above it.
             await evaluate(`document.querySelectorAll(".result-card")[1].click()`);
-            // The page uses smooth scrolling, which takes longer on a busy machine.
-            const scrollStart = Date.now();
-            const mapInView = `(() => {
-                const box = document.getElementById("map").getBoundingClientRect();
-                return box.top >= -1 && box.bottom <= innerHeight + 1;
-            })()`;
-            const reached = await waitFor(mapInView, 8000);
-            const reachedAfter = Date.now() - scrollStart;
-            await sleep(1500); // It must also stay there, not scroll back out.
-            const position = await evaluate(`JSON.stringify({scrollY, innerHeight, map: document.getElementById("map").getBoundingClientRect()})`);
-            check(`${name}: card click scrolls the map into view and it stays there`, reached && await evaluate(mapInView),
-                `${reachedAfter} ms; ${position}`);
-            await evaluate(`scrollTo({top: 0, behavior: "instant"})`);
+            await sleep(900);
+            const popup = await evaluate(`(() => {
+                const popup = document.querySelector(".leaflet-popup");
+                const panel = document.getElementById("panel").getBoundingClientRect();
+                return popup ? popup.getBoundingClientRect().bottom <= panel.top + 1 && popup.getBoundingClientRect().top >= 0 : false;
+            })()`);
+            check("phone: tapping a result lowers the sheet and shows its popup above it", await sheet() === "peek" && popup);
+            await click("sheet-handle");
+            check("phone: the handle raises the sheet and says so", await sheet() === "half"
+                && await evaluate(`document.getElementById("sheet-handle").getAttribute("aria-expanded")`) === "true");
+            await click("choose-location");
+            check("phone: pick on map lowers the sheet", await sheet() === "peek");
+            await click("choose-location");
+            continue; // The phone screenshot was taken above, with the sheet at half height.
         }
         await screenshot(name);
     }
 
     // The About page, still at phone width. It opens from the header and links back to the map.
-    await evaluate(`document.querySelector('.app-nav a').click()`);
+    await evaluate(`document.querySelector('.app-nav a[href="/about/"]').click()`);
     await waitFor(`document.querySelector("h1")?.textContent === "About StudySmart"`);
     check("phone: header link opens the About page with no sideways scrolling",
         await evaluate("location.pathname === '/about/' && document.documentElement.scrollWidth <= innerWidth"));
+    const areaRows = await waitFor(`document.querySelectorAll("#area-table tbody tr").length > 0`);
+    check("About page lists study spaces per area from PostGIS", areaRows && !await evaluate(`document.getElementById("area-table").hidden`));
     await screenshot("about-phone");
-    await evaluate(`document.querySelector('.app-nav a').click()`);
+    await evaluate(`document.querySelector('.tab[href="/"]').click()`);
     await waitFor(`document.getElementById("results-summary")?.textContent.includes("match your filters")`);
-    check("About page links back to the map", await evaluate("location.pathname === '/'"));
+    check("the Map tab links back to the map", await evaluate("location.pathname === '/'"));
 
     // Offline. The service worker has been installed by the earlier visits. Search from Trinity,
     // go offline, then reload. The map must open from the cache and show those saved results.

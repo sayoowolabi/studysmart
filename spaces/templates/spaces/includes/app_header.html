@@ -1,0 +1,14 @@
+{% load static %}{# The header on every page. On phones the account links move to the tab bar (tab_bar.html). #}
+<header class="app-header">
+    <a class="brand" href="{% url 'spaces:home' %}"><img class="brand-mark" src="{% static 'spaces/icons/icon.svg' %}" alt="" width="32" height="32">StudySmart</a>
+    <nav class="app-nav" aria-label="Site">
+        <!-- Hidden until the browser says StudySmart can be installed (see pwa.js). -->
+        <button type="button" id="install-button" class="nav-link-btn" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-install"></use></svg>Install app
+        </button>
+        <a class="nav-link-btn" href="{% url 'spaces:about' %}" aria-label="About"{% if request.resolver_match.url_name == "about" %} aria-current="page"{% endif %}>
+            <svg class="icon" aria-hidden="true"><use href="#icon-info"></use></svg><span class="nav-text">About</span>
+        </a>
+        {% include "social/includes/account_nav.html" %}
+    </nav>
+</header>

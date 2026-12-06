@@ -1,0 +1,24 @@
+{# The tab bar at the bottom of the screen on phones. CSS hides it on wider screens, where the header has room for these links. #}
+{% with current=request.resolver_match.url_name %}
+<nav class="tab-bar" aria-label="App">
+    <a class="tab" href="{% url 'spaces:home' %}"{% if current == "home" %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg>Map
+    </a>
+    {# Logged-out visitors are sent to the login page first, then straight back here. #}
+    <a class="tab" href="{% url 'social:sessions' %}"{% if current == "sessions" %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>Sessions
+    </a>
+    <a class="tab" href="{% url 'social:friends' %}"{% if current == "friends" %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#icon-friend-add"></use></svg>Friends
+    </a>
+    {% if user.is_authenticated %}
+    <a class="tab" href="{% url 'social:account' %}"{% if current == "account" %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#icon-person"></use></svg>Account
+    </a>
+    {% else %}
+    <a class="tab" href="{% url 'social:login' %}"{% if current == "login" or current == "signup" %} aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#icon-person"></use></svg>Log in
+    </a>
+    {% endif %}
+</nav>
+{% endwith %}
