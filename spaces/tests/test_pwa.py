@@ -16,6 +16,10 @@ class ServiceWorkerTests(SimpleTestCase):
         # Only same-site GET requests are handled. Map tiles and form posts go straight to the network.
         self.assertIn('request.method !== "GET" || url.origin !== self.location.origin', self.script)
 
+    def test_install_skips_the_browser_cache(self):
+        # Otherwise a new version could store last week's copy of a file from the browser's HTTP cache.
+        self.assertIn('new Request(url, {cache: "reload"})', self.script)
+
 
 class AppShellTests(SimpleTestCase):
     def test_every_shell_file_exists(self):

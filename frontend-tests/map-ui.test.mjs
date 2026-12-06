@@ -284,6 +284,24 @@ async function clickAt({x, y}) {
     }
 }
 
+/* A finger moving from one point to another in small steps, as on a phone. */
+async function touchDrag(from, to, steps = 10) {
+    await send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [from]});
+    for (let step = 1; step <= steps; step++) {
+        const point = {x: from.x + ((to.x - from.x) * step) / steps, y: from.y + ((to.y - from.y) * step) / steps};
+        await send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [point]});
+        await sleep(16);
+    }
+    await send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await sleep(400); // The sheet's height transition.
+}
+
+async function touchTap(point) {
+    await send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [point]});
+    await send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await sleep(100);
+}
+
 /*
  * Turns the network off or on for the page and for the service worker. Switching only the
  * page is not enough. The service worker makes its own requests, and those would still
@@ -326,8 +344,9 @@ async function run() {
     // Nginx serves the static files and adds the security headers. Django sends the same headers
     // for proxied pages, so a duplicate would appear here as "DENY, DENY".
     const staticHeaders = (await fetch(`${BASE}/static/spaces/js/map.js`)).headers;
-    check("Nginx serves static files with a long cache lifetime", staticHeaders.get("server") === "nginx"
-        && staticHeaders.get("cache-control") === "max-age=604800", staticHeaders.get("cache-control") ?? "no cache header");
+    // no-cache makes browsers check for a newer file every time, so an update never leaves an old stylesheet behind.
+    check("Nginx serves static files that browsers must check before reusing", staticHeaders.get("server") === "nginx"
+        && staticHeaders.get("cache-control") === "no-cache", staticHeaders.get("cache-control") ?? "no cache header");
     const pageHeaders = (await fetch(`${BASE}/`)).headers;
     check("pages and static files send each security header once", [staticHeaders, pageHeaders].every((headers) => headers.get("x-frame-options") === "DENY"
         && headers.get("x-content-type-options") === "nosniff" && headers.get("referrer-policy") === "same-origin"));
@@ -353,6 +372,14 @@ async function run() {
     const all = await api("/api/spaces/");  // The list is paginated, so "count" is the total across all pages.
     check("all-spaces view before a starting point", (await markers()).length === all.count && (await cards()).length === 0,
         `${(await markers()).length} markers, API ${all.count}`);
+
+    // The first service worker install takes control of this page. That must not reload it,
+    // because pwa.js only reloads when a newer version replaces an older one.
+    await evaluate("window.firstVisitMarker = true");
+    const controlled = await waitFor("!!navigator.serviceWorker.controller", 10000);
+    await sleep(1000);
+    check("the first service worker install does not reload the page",
+        controlled && await evaluate("window.firstVisitMarker === true"));
 
     await evaluate("document.fonts.ready.then(() => true)");
     check("self-hosted Nunito font loaded", await evaluate(`document.fonts.check('16px "Nunito"')
@@ -689,6 +716,40 @@ async function run() {
             await click("choose-location");
             check("phone: pick on map lowers the sheet", await sheet() === "peek");
             await click("choose-location");
+
+            // Dragging with a finger. The handle is a 44 px touch target, and the top of the sheet can be dragged too.
+            await send("Emulation.setTouchEmulationEnabled", {enabled: true, maxTouchPoints: 1});
+            const handleHeight = (await evaluate(box("#sheet-handle"))).height;
+            check("phone: the sheet handle is at least 44 px tall", handleHeight >= 44, `${handleHeight} px`);
+            const controls = await evaluate(box(".panel-controls"));
+            const bar = await evaluate(box(".searchbar"));
+            // The padding beside the search bar: part of the sheet's top, but not a control.
+            const blank = {x: Math.round(controls.left + 6), y: Math.round(bar.top + bar.height / 2)};
+            await touchDrag(blank, {x: blank.x, y: blank.y - 300});
+            check("phone: dragging up from the top of the sheet raises it", await sheet() !== "peek", await sheet());
+            const handleBox = await evaluate(box("#sheet-handle"));
+            const handleMiddle = {x: Math.round(handleBox.left + handleBox.width / 2), y: Math.round(handleBox.top + handleBox.height / 2)};
+            await touchDrag(handleMiddle, {x: handleMiddle.x, y: height - 20});
+            check("phone: dragging the handle down lowers the sheet", await sheet() === "peek", await sheet());
+            const chip = await evaluate(box("label[for=type-library]"));
+            const chipMiddle = {x: Math.round(chip.left + chip.width / 2), y: Math.round(chip.top + chip.height / 2)};
+            await touchDrag(chipMiddle, {x: chipMiddle.x, y: chipMiddle.y - 300});
+            check("phone: a drag that starts on a chip raises the sheet without toggling the chip",
+                await sheet() !== "peek" && await evaluate(`document.getElementById("type-library").checked`), await sheet());
+            const handleNow = await evaluate(box("#sheet-handle"));
+            await touchDrag({x: handleMiddle.x, y: Math.round(handleNow.top + handleNow.height / 2)}, {x: handleMiddle.x, y: height - 20});
+            await touchDrag({x: chipMiddle.x + 40, y: chipMiddle.y}, {x: chipMiddle.x - 120, y: chipMiddle.y});
+            const scrolled = await evaluate(`document.querySelector(".chip-scroller").scrollLeft`);
+            check("phone: a sideways swipe scrolls the chips and does not move the sheet", await sheet() === "peek" && scrolled > 0,
+                `${await sheet()}, chips scrolled ${scrolled} px`);
+            await evaluate(`document.querySelector(".chip-scroller").scrollLeft = 0`);
+            await touchTap(chipMiddle);
+            const untickedByTap = await waitFor(`!document.getElementById("type-library").checked`, 3000);
+            await touchTap(chipMiddle);
+            const tickedAgain = await waitFor(`document.getElementById("type-library").checked`, 3000);
+            check("phone: tapping a chip still toggles it", untickedByTap && tickedAgain);
+            await waitFor(searchDone);
+            await send("Emulation.setTouchEmulationEnabled", {enabled: false});
             continue; // The phone screenshot was taken above, with the sheet at half height.
         }
         await screenshot(name);

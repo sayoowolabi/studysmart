@@ -4,8 +4,8 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 99 tests | A separate PostGIS test database created and removed by Django |
-| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs), [frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) | 66 + 27 checks | The running site with the committed data imported, in headless Chrome or Edge |
+| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 100 tests | A separate PostGIS test database created and removed by Django |
+| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs), [frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) | 73 + 27 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
 
@@ -36,7 +36,7 @@ The Django test database is separate from the application database and is delete
 | [test_facilities.py](../spaces/tests/test_facilities.py) | 2 | Missing OSM tags stay unknown; explicit yes and no |
 | [test_environment.py](../spaces/tests/test_environment.py) | 6 | PostGIS is available; the map page loads; security headers; no script inserts API data as HTML; `DEBUG` is off by default; no deployment warnings with HTTPS on |
 | [test_opening_hours.py](../spaces/tests/test_opening_hours.py) | 5 | Hours past midnight; unreadable hours stay **unknown**; Dublin summer time; `open_now` leaves out only spaces known to be closed; locked hours survive an import |
-| [test_pwa.py](../spaces/tests/test_pwa.py) | 2 | The service worker never handles `/api/`, `/admin/` or `/accounts/`; every file it caches exists |
+| [test_pwa.py](../spaces/tests/test_pwa.py) | 3 | The service worker never handles `/api/`, `/admin/` or `/accounts/`; it installs its files past the browser's HTTP cache; every file it caches exists |
 | [test_sync.py](../spaces/tests/test_sync.py) | 5 | With faked API answers: a second sync changes nothing; a changed licence or an incomplete answer **keeps the old data**; tests cannot reach the internet; *Refresh now* needs a superuser, a POST and a CSRF token |
 | [social/tests/test_accounts.py](../social/tests/test_accounts.py) | 14 | Sign-up, duplicate usernames and weak passwords; login; ordinary users cannot change the API; the **failed-login limit** blocks the attacker but not the owner elsewhere; account deletion needs login and the right password, and staff cannot delete themselves there; the map links to study sessions three times for everyone, and the sessions page sends visitors to log in and back |
 | [social/tests/test_friends.py](../social/tests/test_friends.py) | 10 | **Friends**: login needed everywhere; search by whole username only; unknown names; sender and receiver see different options; repeat, reverse and self requests refused, also by the **database**; only the receiver can accept; rejecting deletes the request; other people cannot see or delete it; deleting an account deletes its friends and requests |
@@ -46,9 +46,9 @@ The Django test database is separate from the application database and is delete
 
 ## Browser tests
 
-[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 66 checks cover:
+[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 73 checks cover:
 
-- **Nginx** serving static files with cache headers, each security header sent once, and the admin's referrer policy for map tiles;
+- **Nginx** serving static files with `Cache-Control: no-cache`, each security header sent once, and the admin's referrer policy for map tiles;
 - the all-spaces map, the self-hosted font, one `h1` and one live region;
 - campus search: the top 10 cards in the **same order and with the same IDs as the API**, matching numbered markers, the starting-point pin;
 - **card facility chips matching true/false/unknown in the API**; library cards and popups showing no facility list; a café filter keeping every library; 50 results matching the API;
@@ -60,8 +60,8 @@ The Django test database is separate from the application database and is delete
 - rapid campus changes (superseded requests cancelled; the last one wins);
 - a simulated HTTP 500 and recovery;
 - the line naming the areas a search reaches: inside and outside the council area, absent from the nearest view, and a failed request leaving the search working;
-- desktop and tablet (768 px): the panel floating over the left of a full-width map, no tab bar, and no result marker hidden under the panel; phone (390 px): the bottom sheet starting low with the search bar on screen, the tab bar with its Sessions tab, results raising the sheet to half height, a result tap lowering it so the popup shows above it, the handle raising it again, and *Pick on map* lowering it; *More filters* closed on load at every size;
-- **Progressive Web App**: the browser's own installability check (`Page.getInstallabilityErrors`) reports no problems; a hidden install button is not shown; the service worker controls the page; pages and static files are cached but never `/api/` or `/admin/`;
+- desktop and tablet (768 px): the panel floating over the left of a full-width map, no tab bar, and no result marker hidden under the panel; phone (390 px): the bottom sheet starting low with the search bar on screen, the tab bar with its Sessions tab, results raising the sheet to half height, a result tap lowering it so the popup shows above it, the handle raising it again, and *Pick on map* lowering it; with touch events, a 44 px handle, a drag up from the top of the sheet raising it, a drag down on the handle lowering it, a drag starting on a chip raising the sheet without toggling the chip, a sideways swipe scrolling the chips without moving the sheet, and a tap still toggling a chip; *More filters* closed on load at every size;
+- **Progressive Web App**: the browser's own installability check (`Page.getInstallabilityErrors`) reports no problems; a hidden install button is not shown; the service worker controls the page, and its first install does not reload it; pages and static files are cached but never `/api/` or `/admin/`;
 - every result card showing an opening-hours line, and *Open now* running the search again with the same results as the API;
 - the "Study spaces updated … ago" line matching `/api/sync-status/` (hidden when there has been no live sync), and a faked sync 3 hours ago reading "Study spaces updated 3 hours ago";
 - **offline**, with both the page and the service worker switched offline: the map reopens from the cache with the last search's cards and markers and the "Offline: showing results from HH:MM" banner; a page never visited shows the offline page; `/admin/` is not served from the cache; back online, live results return with no banner;
@@ -128,6 +128,8 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-12-03 | Branch `feature/30-study-sessions` (#30, back end), development environment | 93 tests passed in random order (seed 8373200173). Removing the total-distance tie rule made its test fail, as it should. Browser checks not run, as there is no new page yet |
 | 2026-12-05 | Branch `feature/41-app-redesign` (#41), development environment | 96 tests passed in random order (seed 4215159764); `makemigrations --check`: no changes. Browser checks: 65 of 66 in each of the last two runs, a different check failing each time (*rapid campus changes* once, *all-spaces view* once). Both waited past the test's 15-second limit for the API: on this machine that day, loading all 660 spaces took 6 to 20 seconds in the browser and 2 to 4 seconds with `curl`. A separate script that waited longer counted 660 of 660 markers every time. The API was not changed. To be re-run in CI before merging |
 | 2026-12-06 | Branch `feature/30-session-screens` (#30, screens), development environment | 99 tests passed in random order (seed 6111842999); `check` clean. Session browser checks: 27 of 27 in four runs in a row, once with map tiles blocked. Two earlier runs failed at *Pick on map* because the test clicked outside the headless window, which was only 500 by 320 pixels; the test now sets the page size itself. Map browser checks after the shared bottom-sheet change: 66 of 66 in three of four runs; the first run, straight after restarting `web`, failed one check, which was not recorded. CI to confirm before merging |
+| 2026-12-06 | Branch `fix/cache-and-sheet-drag`, cache fix, development environment | 100 tests passed in random order (seed 9765807297). Nginx sends static files with `Cache-Control: no-cache`, the security headers are still sent, and an unchanged file answers `304`. A throwaway script played a deploy with the map page open: after `map.css` changed and `web` restarted, the page reloaded once by itself, used the new stylesheet and did not reload again. Map browser checks: 67 of 67 in four of five runs. The other run, the first after a restart, failed *installable* because DevTools did not answer ("Unable to fetch errors for target"). Session browser checks: 27 of 27 |
+| 2026-12-06 | Branch `fix/cache-and-sheet-drag`, with the easier sheet drag added | 100 tests passed in random order (seed 7893846861). Map browser checks: 73 of 73 in two runs started straight after restarting `web`, and the 6 new touch checks passed in one more run whose *installable* check failed again because DevTools did not answer. One other run hung with no output for over 10 minutes and was stopped. Its output had been filtered, so where it stopped is not known. Session browser checks: 27 of 27 |
 
 ## What is not automated
 

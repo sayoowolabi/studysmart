@@ -338,25 +338,28 @@ body > main {
         right: 0;
         bottom: 0;
         width: auto;
-        height: var(--sheet-height, 10.25rem);
+        height: var(--sheet-height, 11.5rem);
         border-radius: var(--ss-radius-large) var(--ss-radius-large) 0 0;
         transition: height 0.25s ease;
     }
 
-    .panel[data-sheet="peek"] { --sheet-height: 10.25rem; overflow: hidden; }
+    .panel[data-sheet="peek"] { --sheet-height: 11.5rem; overflow: hidden; }
     .panel[data-sheet="half"] { --sheet-height: 52%; }
     .panel[data-sheet="full"] { --sheet-height: calc(100% - 0.75rem); }
     .panel.is-dragging { transition: none; }
 
-    /* A full-width strip at the top of the sheet, so it is easy to drag or tap. */
+    /* A full-width strip at the top of the sheet, so it is easy to drag or tap.
+     * It is 2.75rem (44 px) tall, the smallest touch target Apple and WCAG recommend. The grey bar stays small. */
     .sheet-handle {
         display: flex;
+        align-items: center;
         justify-content: center;
+        height: 2.75rem;
         position: sticky;
         top: 0;
         z-index: 1;
         width: 100%;
-        padding: 0.5rem 0 0.35rem;
+        padding: 0;
         border: 0;
         background: var(--ss-surface);
         touch-action: none; /* The drag is handled in sheet.js, not by scrolling the page. */
@@ -380,7 +383,12 @@ body > main {
         box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
     }
 
-    .panel-controls { padding-top: 0.15rem; }
+    /* The top of the sheet can be dragged too (see sheet.js). pan-x keeps the chip row scrolling sideways,
+     * while an up or down swipe here moves the sheet instead of scrolling it. The chip row is a scroll
+     * area of its own, and the browser only looks up to the nearest one, so it needs the rule as well. */
+    .panel-controls { padding-top: 0; }
+    .panel-controls,
+    .panel-controls .chip-scroller { touch-action: pan-x; }
 }
 
 @media (prefers-reduced-motion: reduce) {

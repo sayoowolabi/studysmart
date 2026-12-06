@@ -29,7 +29,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 **Map and search**
 
 - Interactive Leaflet map of **24 libraries** (Dublin City Council open data) and **633 cafés** (OpenStreetMap) in the Dublin City Council area. Libraries and cafés have different marker shapes and colours.
-- **Map-first layout**, like a phone map app: the map fills the screen. On tablets and desktops the search and results float in a panel on the left. On phones they sit in a **bottom sheet** that can be raised or lowered (tap or drag the handle), with a **tab bar** for Map, Sessions, Friends and Account.
+- **Map-first layout**, like a phone map app: the map fills the screen. On tablets and desktops the search and results float in a panel on the left. On phones they sit in a **bottom sheet** that can be raised or lowered by tapping the handle or dragging the top of the sheet, with a **tab bar** for Map, Sessions, Friends and Account.
 - Three ways to choose a starting point from one search bar: a **university campus** (eight campuses, coordinates taken from OpenStreetMap), **"Use my location"** (browser geolocation) or **"Pick on map"** (tap a point or a study-space marker).
 - Automatic search: the **10 nearest matches** (or 25 or 50, chosen under *Results shown*) appear as numbered result cards linked to numbered map markers. Clicking a card or a marker highlights both. The summary states the total, for example "Showing 10 of 250 nearby study spaces (within 1.0 km)", and a line below names the areas involved, for example "You're in South East; this search also reaches Central."
 - Filters: type (libraries, cafés), *Open now* and distance (500 m – 5 km) as a row of chips, and under *More filters* the number of results and **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
@@ -228,8 +228,8 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 99 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 66 checks | `node frontend-tests/map-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 100 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 73 checks | `node frontend-tests/map-ui.test.mjs` |
 | Browser tests of the study session pages (same needs; makes two temporary accounts and deletes them) | 27 checks | `node frontend-tests/session-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
@@ -302,7 +302,7 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 | The map page loads but the map is blank and `map.js` returns 404 | Nginx serves files that `collectstatic` copied to the `static_data` volume when `web` started. Check that both services are up with `docker compose ps`, and look for errors with `docker compose logs web nginx`. Run `docker compose restart web` to collect the files again. |
 | 502 Bad Gateway | Gunicorn is still starting or has stopped. Wait a few seconds, then check `docker compose logs web`. |
 | Map tiles show "Access blocked" | The browser is not sending a `Referer` header. The main map requests one with `referrerPolicy`, and Nginx allows one on `/admin/` pages for the map widget. Hard-refresh (Ctrl+F5), because the browser may have cached the blocked tiles. |
-| Changes to code are not picked up | Gunicorn does not reload changed code, and changed JavaScript and CSS must be collected again: run `docker compose restart web`. Browsers may cache static files for up to a week, so hard-refresh (Ctrl+F5) as well. |
+| Changes to code are not picked up | Gunicorn does not reload changed code, and changed JavaScript and CSS must be collected again: run `docker compose restart web`. Browsers check for a newer static file each time, and an open map page reloads once when a new service worker takes over, so a hard refresh is not needed. |
 | `Set DJANGO_SECRET_KEY …` or a similar error on start | `.env` is missing a value or still has a `change-me` placeholder. |
 | Port 8000 or 5050 is in use | Stop the other service, or change the host side of the port mapping. |
 | Network subnet overlaps | Set another private range in `DOCKER_SUBNET`, then `docker compose down` and `docker compose up -d` (data is kept). |
