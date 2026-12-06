@@ -4,8 +4,8 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 96 tests | A separate PostGIS test database created and removed by Django |
-| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 66 checks | The running site with the committed data imported, in headless Chrome or Edge |
+| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 99 tests | A separate PostGIS test database created and removed by Django |
+| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs), [frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) | 66 + 27 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
 
@@ -20,6 +20,7 @@ docker compose exec web /usr/local/bin/python manage.py makemigrations --check -
 
 # Browser tests (on the host: Node 22+, and Chrome, Chromium or Edge; site running with data imported)
 node frontend-tests/map-ui.test.mjs
+node frontend-tests/session-ui.test.mjs
 ```
 
 The Django test database is separate from the application database and is deleted afterwards. Import tests use small synthetic fixtures (fictional places) copied to a temporary folder, read with `--snapshot`. The live sync tests replace the network with faked API answers. No test makes a network call, and the download code refuses to run during tests unless it is faked.
@@ -39,7 +40,7 @@ The Django test database is separate from the application database and is delete
 | [test_sync.py](../spaces/tests/test_sync.py) | 5 | With faked API answers: a second sync changes nothing; a changed licence or an incomplete answer **keeps the old data**; tests cannot reach the internet; *Refresh now* needs a superuser, a POST and a CSRF token |
 | [social/tests/test_accounts.py](../social/tests/test_accounts.py) | 14 | Sign-up, duplicate usernames and weak passwords; login; ordinary users cannot change the API; the **failed-login limit** blocks the attacker but not the owner elsewhere; account deletion needs login and the right password, and staff cannot delete themselves there; the map links to study sessions three times for everyone, and the sessions page sends visitors to log in and back |
 | [social/tests/test_friends.py](../social/tests/test_friends.py) | 10 | **Friends**: login needed everywhere; search by whole username only; unknown names; sender and receiver see different options; repeat, reverse and self requests refused, also by the **database**; only the receiver can accept; rejecting deletes the request; other people cannot see or delete it; deleting an account deletes its friends and requests |
-| [social/tests/test_sessions.py](../social/tests/test_sessions.py) | 12 | **Study sessions**: known answer on fixed points; one person; both tie rules; 2 km, 5 km and nothing found; open now; hidden and shown exact locations; taking a location back; invalid locations; friends only; 403 for outsiders; expiry and deletion |
+| [social/tests/test_sessions.py](../social/tests/test_sessions.py) | 15 | **Study sessions**: known answer on fixed points; one person; both tie rules; 2 km, 5 km and nothing found; open now; hidden and shown exact locations; taking a location back; invalid locations; friends only; 403 for outsiders; expiry and deletion. The session page needs a login, points its script at the right session with *exact spot* unticked, and a missing session still gets the page while its API answers 404 |
 
 **Spatial tests run against real PostGIS.** The database engine is fixed to `django.contrib.gis.db.backends.postgis` in settings (there is no SQLite fallback); `test_postgis_is_available` queries `PostGIS_Version()`; and the spatial assertions would fail without PostGIS's distance and containment functions.
 
@@ -68,6 +69,19 @@ The Django test database is separate from the application database and is delete
 
 The script exits with code 1 on any failure. Optional settings are `STUDYSMART_URL`, `BROWSER`, `BLOCK_MAP_TILES=1` and `SCREENSHOT_DIR` (see the file header).
 
+[frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) tests the study session pages with the same kind of driver. It signs up two temporary accounts through the sign-up form and makes them friends. The browser is logged in as the first person. The script plays the second person through the API. Both accounts are deleted at the end, which also deletes the session. The 27 checks cover:
+
+- starting a session from the sessions page with a friend ticked, which opens the session's page;
+- *exact spot* unticked on load, and nothing on the map before anyone shares;
+- *Share my location* with an emulated location; the friend gets no exact location unless it is ticked;
+- the friend sharing, and the page **picking it up by itself within 20 seconds**, with the suggested place matching the API;
+- a friend who hides their spot showing only a walking time, with no dot and no line;
+- **no requests at all for 22 seconds while the tab is hidden** (simulated, as a headless browser has no real tab to switch away from), and an immediate refresh when it is visible again;
+- *Stop sharing* taking the suggestion away, and *Pick on map* sharing a point tapped on the map;
+- at phone width, the panel as a sheet above the tab bar, the Sessions tab marked as the current page, and the sheet handle's label;
+- the session in the list on the sessions page, and a missing session saying it has ended, with no share buttons;
+- no JavaScript errors.
+
 ## Continuous integration
 
 [.github/workflows/tests.yml](../.github/workflows/tests.yml) runs on every push and pull request:
@@ -76,7 +90,7 @@ The script exits with code 1 on any failure. Optional settings are `STUDYSMART_U
 2. Validate `docker-compose.yml` and build the Django image from the project's `Dockerfile`.
 3. Start PostGIS and wait for its health check.
 4. `manage.py check`, `makemigrations --check --dry-run`, then `manage.py test spaces social --shuffle`.
-5. Start Nginx and Gunicorn with `DJANGO_DEBUG=False`, import the committed snapshots, and run the browser tests through Nginx in the runner's Chrome with OpenStreetMap tiles blocked.
+5. Start Nginx and Gunicorn with `DJANGO_DEBUG=False`, import the committed snapshots, and run both browser tests through Nginx in the runner's Chrome with OpenStreetMap tiles blocked.
 6. On failure, keep the browser screenshots and service logs. Always remove the CI containers.
 
 Because CI uses the project's own Compose stack, it tests the same Python, GDAL, GEOS and PostGIS versions as local development.
@@ -113,6 +127,7 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-12-02 | Branch `feature/29-friends` (#29), development environment | 81 tests passed in random order; 62 of 62 browser checks through Nginx. Friends page checked by script in headless Edge with two temporary accounts (search, unknown name, send, reject, send again, accept, remove), with no sideways scrolling at phone width |
 | 2026-12-03 | Branch `feature/30-study-sessions` (#30, back end), development environment | 93 tests passed in random order (seed 8373200173). Removing the total-distance tie rule made its test fail, as it should. Browser checks not run, as there is no new page yet |
 | 2026-12-05 | Branch `feature/41-app-redesign` (#41), development environment | 96 tests passed in random order (seed 4215159764); `makemigrations --check`: no changes. Browser checks: 65 of 66 in each of the last two runs, a different check failing each time (*rapid campus changes* once, *all-spaces view* once). Both waited past the test's 15-second limit for the API: on this machine that day, loading all 660 spaces took 6 to 20 seconds in the browser and 2 to 4 seconds with `curl`. A separate script that waited longer counted 660 of 660 markers every time. The API was not changed. To be re-run in CI before merging |
+| 2026-12-06 | Branch `feature/30-session-screens` (#30, screens), development environment | 99 tests passed in random order (seed 6111842999); `check` clean. Session browser checks: 27 of 27 in four runs in a row, once with map tiles blocked. Two earlier runs failed at *Pick on map* because the test clicked outside the headless window, which was only 500 by 320 pixels; the test now sets the page size itself. Map browser checks after the shared bottom-sheet change: 66 of 66 in three of four runs; the first run, straight after restarting `web`, failed one check, which was not recorded. CI to confirm before merging |
 
 ## What is not automated
 

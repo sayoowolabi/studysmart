@@ -142,3 +142,28 @@ class SessionTests(APITestCase):
         call_command("clear_expired_sessions", verbosity=0, stdout=StringIO())
         self.assertEqual(list(StudySession.objects.all()), [kept])
         self.assertFalse(SessionMember.objects.exists())
+
+
+class SessionPageTests(APITestCase):
+    """The session pages are shells. The API decides what each person may see."""
+
+    def setUp(self):
+        self.aoife = User.objects.create_user("aoife")
+        self.session = StudySession.objects.create(host=self.aoife)
+        SessionMember.objects.create(session=self.session, user=self.aoife)
+        self.page = reverse("social:session", args=[self.session.pk])
+
+    def test_the_session_page_needs_a_login(self):
+        self.assertRedirects(self.client.get(self.page), f"{reverse('social:login')}?next={self.page}")
+
+    def test_the_page_points_its_script_at_this_session(self):
+        self.client.force_login(self.aoife)
+        response = self.client.get(self.page)
+        self.assertContains(response, f'data-session-url="{reverse("sessions:session-detail", args=[self.session.pk])}"')
+        self.assertContains(response, 'id="show-exact"')
+        self.assertNotContains(response, 'id="show-exact" checked')  # Exact spot starts switched off.
+
+    def test_a_missing_session_still_gets_the_page_and_its_api_answers_404(self):
+        self.client.force_login(self.aoife)
+        self.assertEqual(self.client.get(reverse("social:session", args=[999999])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("sessions:session-detail", args=[999999])).status_code, 404)

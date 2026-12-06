@@ -1,10 +1,47 @@
 {% extends "social/base.html" %}
+{% load static %}
 {% block title %}Study sessions{% endblock %}
+{% block extra_head %}<script type="module" src="{% static 'social/js/sessions.js' %}"></script>{% endblock %}
 {% block content %}
 <h1>Study sessions</h1>
 <p class="page-lead">Start a session with your friends, share where you are, and StudySmart suggests the study space that is fairest for everyone to reach.</p>
-<section class="page-section">
-    <p>Study sessions are on their way. Add some friends in the meantime.</p>
-    <p><a class="btn btn-primary" href="{% url 'social:friends' %}">Friends</a></p>
-</section>
+
+<div id="sessions-app"
+     data-sessions-url="{% url 'sessions:session-list' %}"
+     data-friends-url="{% url 'friends:friend-list' %}"
+     data-page-url="{% url 'social:sessions' %}"
+     data-username="{{ user.username }}">
+    {% csrf_token %}
+
+    <section class="page-section" aria-labelledby="current-title">
+        <h2 id="current-title">Your sessions</h2>
+        <ul id="session-list" class="friend-list" aria-busy="true"
+            data-empty="No sessions right now. Start one below, or ask a friend to invite you."></ul>
+    </section>
+
+    <section class="page-section" aria-labelledby="start-title">
+        <h2 id="start-title">Start a session</h2>
+        <form id="new-session">
+            <fieldset>
+                <legend class="form-label fs-6">Who is coming? <span class="text-body-secondary">(up to 7 friends)</span></legend>
+                <ul id="friend-choices" class="choice-list"></ul>
+                <p id="no-friends" class="mb-0" hidden>
+                    You need a friend to study with first. <a href="{% url 'social:friends' %}">Find friends</a>
+                </p>
+            </fieldset>
+            <div class="form-check form-switch my-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="session-open-now">
+                <label class="form-check-label" for="session-open-now">Only suggest places that are open now</label>
+            </div>
+            <button type="submit" id="start-session" class="btn btn-primary">Start session</button>
+            <p id="sessions-message" class="friend-message" role="status"></p>
+        </form>
+    </section>
+
+    <p class="filter-help">
+        A session lasts 3 hours. Your location is only sent when you tap Share on the session page, only the
+        people in that session see it, and it is deleted when the session ends.
+    </p>
+</div>
+<noscript><p>Study sessions need JavaScript.</p></noscript>
 {% endblock %}

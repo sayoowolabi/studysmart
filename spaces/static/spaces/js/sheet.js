@@ -38,8 +38,8 @@ export function initSheet() {
             expandSheet();
         }
     });
-    // "More filters" needs the room of the full sheet.
-    document.getElementById("filters-details").addEventListener("toggle", (event) => {
+    // "More filters" needs the room of the full sheet. The study session page has no filters.
+    document.getElementById("filters-details")?.addEventListener("toggle", (event) => {
         if (event.target.open && isPhone()) {
             setSheet("full");
         }
@@ -49,7 +49,9 @@ export function initSheet() {
 export function setSheet(height) {
     panel.dataset.sheet = height;
     handle.setAttribute("aria-expanded", String(height !== "peek"));
-    handle.firstElementChild.textContent = height === "full" ? "Show less of the results" : "Show more of the results";
+    // The page names what the sheet holds in data-contents, such as "the results".
+    const contents = handle.dataset.contents ?? "the results";
+    handle.firstElementChild.textContent = `${height === "full" ? "Show less" : "Show more"} of ${contents}`;
     if (height === "peek") {
         panel.scrollTop = 0; // The search bar stays in view.
     }

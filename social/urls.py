@@ -13,6 +13,7 @@ urlpatterns = [
     path("delete/", views.delete_account, name="delete"),
     path("friends/", views.friends, name="friends"),
     path("sessions/", views.sessions, name="sessions"),
+    path("sessions/<int:pk>/", views.session, name="session"),
 ]
 
 # Included under /api/friends/ in studysmart/urls.py.
