@@ -1,6 +1,6 @@
 # Database
 
-StudySmart stores its data in PostgreSQL 17 with PostGIS 3.6. The schema is defined by Django models in [spaces/models.py](../spaces/models.py) and created by one migration, [0001_initial.py](../spaces/migrations/0001_initial.py). The rest of the database (users, permissions, sessions, admin log) is Django's standard schema.
+StudySmart stores its data in PostgreSQL 17 with PostGIS 3.6. The schema is defined by Django models in [spaces/models.py](../spaces/models.py) and [social/models.py](../social/models.py), and created by five migrations: three in [spaces/migrations/](../spaces/migrations/) (the study spaces and areas, the sync log, opening hours) and two in [social/migrations/](../social/migrations/) (friend requests, study sessions). The rest of the database (users, permissions, Django's login sessions, admin log) is Django's standard schema.
 
 ## Schema
 
@@ -231,20 +231,23 @@ The same distance annotation is used to filter, order and report, so a returned 
 
 ## Data import
 
-Three management commands load the data, from the live source APIs by default or from the committed snapshots in `data/raw/` with `--snapshot` (sources and licences in [data-sources.md](data-sources.md)). `sync_sources` runs them in order and records one `SyncRun` per dataset. The counts below are for the snapshots:
+Four management commands load the data, from the live source APIs by default or from the committed snapshots in `data/raw/` with `--snapshot` (sources and licences in [data-sources.md](data-sources.md)). `sync_sources` runs them in order and records one `SyncRun` per dataset. The counts below are for the snapshots:
 
 ```text
 import_administrative_areas --repair-invalid   5 areas      (must run first)
 import_libraries                               24 libraries
+import_library_hours                           hours for the libraries (22 of 24 matched, 14 with readable hours)
 import_cafes                                   633 cafés
 ```
 
-Each command:
+`import_library_hours` adds no records. The council's library list has no opening hours, so it takes them from OpenStreetMap's own library records. PostGIS finds the OSM libraries near each council library, and one is accepted when its name agrees and it is within 500 m, or when it is within 25 m whatever its name. A name match is preferred over a nearer library with another name. Hours that an administrator has locked are never changed.
+
+The other three commands each:
 
 1. Reads `data/source-manifest.json`. With `--snapshot` it verifies the file's **SHA-256 checksum** before reading any record. In live mode it downloads the data, and the SHA-256 of what was downloaded is stored in the `SyncRun`.
 2. Parses each record, builds the geometry, and validates it with the model's own `full_clean()`. Invalid records are reported and skipped; malformed files fail before any write.
 3. For libraries and cafés, keeps only points covered by an imported area; these are reported as `outside`. Location imports refuse to run until all five areas exist.
-4. **Upserts** on `(source_dataset, source_id)`. New records are created, changed records updated, identical records left untouched. Facility values are skipped for records whose facilities are locked.
+4. **Upserts** on `(source_dataset, source_id)`. New records are created, changed records updated, identical records left untouched. Facility values are skipped for records whose facilities are locked, and opening hours for records whose hours are locked.
 5. Runs the whole file in one transaction. `--dry-run` rolls everything back; conflicting duplicate IDs abort the import.
 6. Never deletes a record because it is missing from a newer download, so a failed or partial download can never remove data.
 

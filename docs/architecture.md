@@ -1,6 +1,6 @@
 # Architecture
 
-StudySmart is a three-tier web mapping application: a browser frontend, a Django/GeoDjango middle tier exposing a REST API, and a PostgreSQL/PostGIS database. The server side runs under Docker Compose, with Nginx as the only entry point in front of Gunicorn and Django. Spatial work (distances, radius filtering, nearest neighbour, containment, buffering, intersection and GeoJSON conversion) is done by PostGIS; the browser only displays results.
+StudySmart is a three-tier web mapping application: a browser frontend, a Django/GeoDjango middle tier exposing a REST API, and a PostgreSQL/PostGIS database. The server side runs under Docker Compose, with Nginx as the only entry point in front of Gunicorn and Django. The same stack runs locally and on the live Azure server, where Nginx adds HTTPS ([deployment.md](deployment.md#cloud-deployment-on-azure)). Spatial work (distances, radius filtering, nearest neighbour, containment, buffering, intersection and GeoJSON conversion) is done by PostGIS; the browser only displays results.
 
 ## Components
 
@@ -17,9 +17,11 @@ flowchart TB
         Sheet["sheet.js<br/>panel and phone bottom sheet"]
         Api["api.js<br/>fetch + errors"]
         Status["status.js<br/>map messages"]
+        Pwa["pwa.js + sw.js<br/>service worker, install button"]
         Page --> Main --> Search & Areas & Sheet
         Search --> Results & Markers & Api & Status & Sheet
         Areas --> Api
+        Page --> Pwa
     end
 
     subgraph NginxContainer["nginx container (127.0.0.1:8000)"]
@@ -38,11 +40,13 @@ flowchart TB
         Spatial["spatial.py<br/>Distance, ST_CoveredBy, ST_Covers,<br/>ST_Buffer, ST_Intersects, AsGeoJSON"]
         Models["models.py + validators.py<br/>StudySpace · AdministrativeArea"]
         Admin["Django admin<br/>GISModelAdmin"]
-        Import["import_* commands<br/>importers/"]
-        Urls --> Home & ViewSet & AreaViews
+        Import["sync_sources + import_* commands<br/>importers/"]
+        Social["social app<br/>accounts · friends · study sessions"]
+        Urls --> Home & ViewSet & AreaViews & Social
         ViewSet --> Serializers & Spatial
         AreaViews --> Serializers & Spatial
         Serializers & Spatial & Home & Admin & Import --> Models
+        Social --> Spatial
     end
 
     subgraph DbContainer["db container"]
@@ -52,6 +56,7 @@ flowchart TB
     PgAdmin["pgadmin container<br/>volume: studysmart_pgadmin_data"]
     Tiles["OpenStreetMap tile server"]
     Snapshots["data/raw snapshots<br/>+ source-manifest.json"]
+    SourceApis["Source APIs<br/>Smart Dublin CKAN and WFS, Overpass"]
 
     Api -->|"JSON over HTTP"| Nginx
     Page -->|"JS, CSS, font, Leaflet, Bootstrap"| Nginx
@@ -62,7 +67,8 @@ flowchart TB
     Models -->|"SQL via psycopg"| PostGIS
     PgAdmin --> PostGIS
     Main -.->|"map tiles, Referer = origin only"| Tiles
-    Snapshots -.->|"read by"| Import
+    Snapshots -.->|"--snapshot"| Import
+    Import -->|"live download"| SourceApis
 ```
 
 ## Request flow: a nearby search
@@ -116,6 +122,10 @@ The page is a Django template with native JavaScript ES modules: no framework, b
 | [about.js](../spaces/static/spaces/js/about.js) | The per-area statistics table on the About page |
 | [api.js](../spaces/static/spaces/js/api.js) | `fetchJson` with HTTP error handling |
 | [status.js](../spaces/static/spaces/js/status.js) | Loading and error messages over the map |
+| [hours.js](../spaces/static/spaces/js/hours.js) | The opening-hours line, such as "Open until 18:00", from the status the server works out |
+| [freshness.js](../spaces/static/spaces/js/freshness.js) | The "Study spaces updated 3 hours ago" line, from `/api/sync-status/` |
+| [last-search.js](../spaces/static/spaces/js/last-search.js) | Saves the last search with results in `localStorage`, so the map can show it offline |
+| [pwa.js](../spaces/static/spaces/js/pwa.js) | Registers the service worker ([sw.js](../spaces/templates/spaces/sw.js)) and shows the *Install app* button |
 
 API URLs reach the JavaScript through `data-` attributes rendered with `{% url %}`, so no path is hard-coded. All text from the API is inserted with `textContent` or as DOM elements, never parsed as HTML.
 
@@ -128,9 +138,13 @@ API URLs reach the JavaScript through `data-` attributes rendered with `{% url %
 | [serializers.py](../spaces/serializers.py) | API fields (`latitude`/`longitude` mapped to a PostGIS point), write validation through the model's `full_clean()`, protection of imported records, search-parameter validation |
 | [views.py](../spaces/views.py) | Map and About pages; `StudySpaceViewSet` (CRUD plus `nearby` and `nearest`); area views; query-string filters |
 | [spatial.py](../spaces/spatial.py) | Every spatial query: radius, nearest, coverage counts, buffer and intersection, and boundary GeoJSON |
+| [opening_hours.py](../spaces/opening_hours.py) | Reads OpenStreetMap `opening_hours` text into weekly periods and works out open or closed in Dublin time |
+| [pagination.py](../spaces/pagination.py), [throttling.py](../spaces/throttling.py) | Page size for the study-space list, and the rate limit on writes |
+| [pwa.py](../spaces/pwa.py) | The files the service worker caches, and the cache version |
 | [universities.py](../spaces/universities.py) | Campus starting points with their OpenStreetMap element IDs |
 | [admin.py](../spaces/admin.py) | Admin with map widgets, facility-correction rules and read-only provenance |
-| [importers/](../spaces/importers/), [management/commands/](../spaces/management/commands/) | Snapshot import commands with checksum verification, validation and idempotent upserts |
+| [importers/](../spaces/importers/), [management/commands/](../spaces/management/commands/) | Import commands that download from the source APIs (or read the committed snapshots with `--snapshot`), validate every record and insert or update it. `sync_sources` runs them in order and logs each run as a `SyncRun` |
+| [sync.py](../spaces/sync.py) | The admin's *Refresh now* button, which runs `sync_sources` in a background thread, and the `/api/sync-status/` data |
 | [social/views.py](../social/views.py), [social/forms.py](../social/forms.py) | **User accounts** (a separate `social` app under `/accounts/`): sign-up with Django's `UserCreationForm` (username and password only), login and logout with Django's own views, and an account page where users delete their account after typing their password again |
 | [social/login_limit.py](../social/login_limit.py) | Blocks a username and IP address pair for 15 minutes after 5 failed logins, counted in Django's cache |
 | [social/models.py](../social/models.py), [social/friends_api.py](../social/friends_api.py) | **Friends**: the `FriendRequest` table and the `/api/friends/` endpoints. Every query starts from the logged-in user. The page at `/accounts/friends/` uses [friends.js](../social/static/social/js/friends.js) |
@@ -146,7 +160,7 @@ API URLs reach the JavaScript through `data-` attributes rendered with `{% url %
 | `db` | `postgis/postgis:17-3.6` | none | `studysmart_postgres_data` | Health check with `pg_isready` |
 | `pgadmin` | `dpage/pgadmin4:9.18.0` | `127.0.0.1:5050` | `studysmart_pgadmin_data` | Optional database browser |
 
-All four share a dedicated bridge network (`studysmart_network`) with a configurable private subnet. Services reach each other by name (`web`, `db`). Gunicorn and the database have no host port, and the two published ports listen on the loopback interface only.
+All four share a dedicated bridge network (`studysmart_network`) with a configurable private subnet. Services reach each other by name (`web`, `db`). Gunicorn and the database have no host port, and the two published ports listen on the loopback interface only. On the Azure server, [docker-compose.prod.yml](../docker-compose.prod.yml) publishes Nginx on ports 80 and 443 instead, with the HTTPS configuration in [nginx/prod.conf](../nginx/prod.conf). pgAdmin still listens on the server's loopback interface only.
 
 ## External services
 

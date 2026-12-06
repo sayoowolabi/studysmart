@@ -2,13 +2,16 @@
 
 [![Tests](https://github.com/sayoowolabi/studysmart/actions/workflows/tests.yml/badge.svg)](https://github.com/sayoowolabi/studysmart/actions/workflows/tests.yml)
 
-StudySmart helps students find somewhere to study in Dublin. It shows public libraries and cafés on an interactive map, finds the nearest ones to a university campus, the user's location or a point on the map, and filters them by facilities that the source data actually confirms.
+StudySmart helps students find somewhere to study in Dublin. It shows public libraries and cafés on an interactive map, finds the nearest ones to a university campus, the user's location or a point on the map, and filters them by facilities that the source data actually confirms. Friends with accounts can start a study session, and PostGIS suggests a fair place to meet.
+
+**Live site: [https://studysmart.duckdns.org](https://studysmart.duckdns.org)** (an Azure virtual machine, over HTTPS). It can be installed on a phone as an app.
 
 It is an individual project for the Advanced Web Mapping / Location-Based Services module. Its objectives are to demonstrate a spatial database (PostgreSQL/PostGIS), a Django/GeoDjango REST API with spatial queries, an interactive Leaflet frontend, a reproducible Docker deployment, and sound software engineering practice: automated tests, continuous integration and documentation.
 
 ## Contents
 
 - [Features](#features)
+- [Using the live site](#using-the-live-site)
 - [Screenshots](#screenshots)
 - [Technology stack](#technology-stack)
 - [Architecture](#architecture)
@@ -61,6 +64,30 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 
 - Facilities are `true`, `false` or **unknown**; unknown is never shown or filtered as confirmed. All 24 library records have unknown facilities because the source does not record them. No facility has been surveyed in person, and no demonstration data is included.
 
+## Using the live site
+
+Open **https://studysmart.duckdns.org**. Searching the map needs no account.
+
+**Install it as an app**
+
+| Device | How |
+| --- | --- |
+| Android (Chrome) or a computer (Chrome, Edge) | Tap *Install app* in the header, or *Install app* in the browser menu |
+| iPhone or iPad | In Safari, tap *Share*, then *Add to Home Screen*. iPhone browsers never offer an install button, so the About page shows these steps |
+
+The installed app opens full screen. Without a connection it still opens and shows the results of the last search.
+
+**Accounts, friends and study sessions**
+
+1. *Sign up* with a username and password ([/accounts/signup/](https://studysmart.duckdns.org/accounts/signup/)). No email is asked for.
+2. On *Friends*, type a friend's whole username and send a request. They accept it on their own *Friends* page.
+3. On *Sessions*, start a session and tick up to 7 friends.
+4. On the session's map, each person taps *Share my location* or picks a spot on the map. Once two people have shared, the map shows the suggested study space and everyone's walking time to it.
+
+**Live data**
+
+Libraries, area boundaries and cafés are fetched from their source APIs every night at 03:00 UTC by `sync_sources`. The map shows when the study spaces were last updated, for example "Study spaces updated 3 hours ago". In the admin ([/admin/](https://studysmart.duckdns.org/admin/)), *Sync runs* lists every sync with its result and counts, and superusers can start one with *Refresh now*.
+
 ## Screenshots
 
 | Desktop | Phone |
@@ -86,55 +113,77 @@ Exact dependency versions are pinned in [requirements.txt](requirements.txt), [d
 
 ```mermaid
 flowchart LR
-    subgraph Browser
-        UI["Map page<br/>Leaflet + ES modules"]
+    subgraph Client["Phone or computer"]
+        UI["Installed app or browser<br/>Leaflet + ES modules<br/>service worker"]
     end
-    subgraph Docker["Docker Compose (private network)"]
-        Nginx["nginx: reverse proxy<br/>static files · security headers"]
-        Web["web: Gunicorn + Django / GeoDjango<br/>template · REST API · admin"]
-        Static[("static_data<br/>named volume")]
-        DB[("db: PostgreSQL + PostGIS<br/>named volume")]
-        PGA["pgadmin"]
+    subgraph VM["Azure virtual machine (Ubuntu 24.04)"]
+        Certbot["Certbot<br/>Let's Encrypt certificate"]
+        Cron["cron<br/>nightly sync · session clean-up"]
+        subgraph Docker["Docker Compose (private network)"]
+            Nginx["nginx: HTTPS, reverse proxy<br/>static files · security headers"]
+            Web["web: Gunicorn + Django / GeoDjango<br/>pages · REST API · admin · sync"]
+            Static[("static_data<br/>named volume")]
+            DB[("db: PostgreSQL + PostGIS<br/>named volume")]
+            PGA["pgadmin<br/>127.0.0.1 only, SSH tunnel"]
+        end
     end
-    UI -->|"HTTP / JSON"| Nginx
+    subgraph Sources["Source APIs"]
+        CKAN["Smart Dublin CKAN<br/>libraries CSV"]
+        WFS["Smart Dublin WFS<br/>area boundaries"]
+        Overpass["Overpass API<br/>cafés, library hours"]
+    end
+    UI -->|"HTTPS / JSON<br/>studysmart.duckdns.org"| Nginx
     Nginx -->|"proxied requests"| Web
     Web -.->|"collectstatic"| Static
     Static -.->|"/static/ (read-only)"| Nginx
     Web -->|"SQL with PostGIS functions"| DB
     PGA --> DB
+    Certbot -.->|"certificate (read-only)"| Nginx
+    Cron -->|"sync_sources<br/>clear_expired_sessions"| Web
+    Web -->|"fetch nightly or on Refresh now"| CKAN & WFS & Overpass
     UI -.->|"map tiles"| OSM["OpenStreetMap tile server"]
-    Snap["Source snapshots in data/raw"] -.->|"import commands"| Web
 ```
 
-Nginx is the only way in: it serves the JavaScript, CSS and font itself and passes everything else to Gunicorn. The browser asks the REST API for study spaces; Django turns each search into one PostGIS query; results return as JSON and are drawn on the map. Details, a request sequence diagram and the main design decisions are in **[docs/architecture.md](docs/architecture.md)**. The database schema, geometry and import process are in **[docs/database.md](docs/database.md)**.
+Nginx is the only way in: it serves the JavaScript, CSS and font itself and passes everything else to Gunicorn. The browser asks the REST API for study spaces; Django turns each search into one PostGIS query; results return as JSON and are drawn on the map. Each night cron runs `sync_sources`, which downloads the source data and updates PostGIS. Searches never wait for a source API. Locally the same Compose stack runs without Certbot and cron, on `http://localhost:8000`.
 
-### ERD
-**Created in PlantUML**
+Details, a request sequence diagram and the main design decisions are in **[docs/architecture.md](docs/architecture.md)**. The server setup is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**.
 
-<img width="483" height="1039" alt="image" src="https://github.com/user-attachments/assets/9d32f8df-d1c9-4a03-8420-09640478e512" />
+### Database
+
+The entity relationship diagram, with every table, column, index and constraint, is in **[docs/database.md](docs/database.md#schema)**. In short: `StudySpace` (points) and `AdministrativeArea` (multipolygons) hold the map data, `OpeningPeriod` holds opening hours as rows the open-now filter can query, `SyncRun` logs each import, and `FriendRequest`, `StudySession` and `SessionMember` hold friends and sessions, linked to Django's own `auth_user` table.
 
 ## Repository structure
 
 ```text
 studysmart/              Django project: settings and root URLs
-spaces/                  Django app
-  models.py              StudySpace and AdministrativeArea (PostGIS geometry)
+spaces/                  Django app for the map and its data
+  models.py              StudySpace, AdministrativeArea, OpeningPeriod and SyncRun
   serializers.py         API representation and validation
   views.py               Map, About and offline pages, manifest, service worker, REST API views and filters
   pwa.py                 Files the service worker caches, and the cache version
-  spatial.py             All spatial queries (radius, nearest, containment, buffer, GeoJSON)
+  spatial.py             All spatial queries (radius, nearest, containment, buffer, GeoJSON) and walking times
+  opening_hours.py       Reads OpenStreetMap opening hours and works out open or closed
+  sync.py                The admin's Refresh now button and the data freshness report
+  pagination.py, throttling.py   Page size and rate limits for the API
   universities.py        Campus starting points (OpenStreetMap-sourced)
   validators.py          Geometry validation shared by API, admin and imports
-  admin.py               Django admin with map widgets
-  importers/, management/commands/   Snapshot import commands
+  admin.py               Django admin with map widgets and the sync log
+  importers/, management/commands/   Live and snapshot import commands, and sync_sources
   templates/, static/    Pages, service worker, JavaScript modules, CSS, font, icons and vendored Leaflet/Bootstrap
   tests/                 Django tests and synthetic import fixtures
+social/                  Django app for accounts, friends and study sessions
+  views.py, forms.py, login_limit.py   Sign-up, login with a failed-login limit, account page
+  models.py              FriendRequest, StudySession and SessionMember
+  friends_api.py, sessions_api.py      /api/friends/ and /api/sessions/
+  meeting.py             The fairest meeting place, worked out in PostGIS
+  management/commands/   clear_expired_sessions
+  templates/, static/, tests/
 data/                    Source snapshots, checksums manifest and stable identity maps
-nginx/default.conf       Reverse proxy, static files and security headers
-frontend-tests/          Browser tests for the map page
+nginx/                   default.conf (local) and prod.conf (HTTPS on the server)
+frontend-tests/          Browser tests for the map and study session pages
 docs/                    Architecture, database, API, testing, deployment and data-source documentation
 .github/workflows/       Continuous integration
-Dockerfile, docker-compose.yml, .env.example, requirements.txt
+Dockerfile, docker-compose.yml, docker-compose.prod.yml, .env.example, .env.production.example, requirements.txt
 ```
 
 ## Quick start
@@ -293,9 +342,10 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 - Rate limits are counted per client address, so several people behind one shared network address (for example campus Wi-Fi) share one limit of 300 requests per minute.
 - Offline, the map has no background: OpenStreetMap tiles are not cached, because the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow bulk or offline caching. New searches need a connection, because PostGIS on the server does the spatial work. Only the last search with results is kept, and it is kept in that browser only.
 - The service worker and installing the app need HTTPS or `localhost`; from another device over plain HTTP the site works as a normal web page.
-- The local setup is served over plain HTTP on `localhost`; see [Deployment beyond local development](#deployment-beyond-local-development).
+- The local setup is served over plain HTTP on `localhost`. The live site uses HTTPS; see [Deployment beyond local development](#deployment-beyond-local-development).
+- The live site is one virtual machine with no automatic database backups and no monitoring.
 
-**Possible improvements:** facility reports from users with moderation; opening hours from OpenStreetMap; wider coverage beyond Dublin City Council; a geography column or projected index for index-assisted radius searches at larger scale; and a production deployment as outlined in [docs/deployment.md](docs/deployment.md#production-and-cloud-deployment).
+**Possible improvements:** facility reports from users with moderation; walking times along streets instead of straight lines; wider coverage beyond Dublin City Council; a geography column or projected index for index-assisted radius searches at larger scale; and a larger production deployment as outlined in [docs/deployment.md](docs/deployment.md#production-and-cloud-deployment).
 
 ## Troubleshooting
 
@@ -315,7 +365,11 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 
 ## Deployment beyond local development
 
-The Compose setup uses **production-style serving on a local machine**: Nginx in front of Gunicorn with `DJANGO_DEBUG=False`, but over plain HTTP, with a PostgreSQL superuser account and only listening on `127.0.0.1`. Running StudySmart publicly would also need HTTPS with secure cookies and HSTS, a restricted database role, managed secrets and backups. `manage.py check --deploy` reports exactly the HTTPS-related settings to enable. A step-by-step outline for a cloud host with managed PostGIS is in **[docs/deployment.md](docs/deployment.md#production-and-cloud-deployment)**, together with the security review, the clean-install procedure and the persistence check.
+Locally, the Compose setup uses **production-style serving**: Nginx in front of Gunicorn with `DJANGO_DEBUG=False`, over plain HTTP and listening only on `127.0.0.1`.
+
+The live site at **https://studysmart.duckdns.org** runs the same stack on an Azure for Students virtual machine, with [docker-compose.prod.yml](docker-compose.prod.yml) layered on top. Nginx publishes ports 80 and 443, and port 80 only redirects to HTTPS. Certbot keeps a Let's Encrypt certificate renewed. `DJANGO_HTTPS=True` turns on secure cookies, HSTS and the HTTPS redirect. The database and Gunicorn have no public port, and pgAdmin is reached only through an SSH tunnel. Cron runs the nightly sync and deletes expired study sessions every 15 minutes.
+
+The step-by-step server setup is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**, together with the security review, the clean-install procedure, the persistence check and what a larger production deployment would still need (a restricted database role, managed secrets and backups).
 
 ## Development process
 
@@ -332,6 +386,24 @@ The work was planned as GitHub Issues and delivered one issue per feature branch
 | #7 Testing and security | Test coverage gaps, security review |
 | #15 Frontend redesign | Three-step search flow, result cards, responsive layout |
 | #8 Documentation and final verification | This documentation and the final checks |
+
+The second part of the project (CA2) followed the same process:
+
+| Issue | Delivered |
+| --- | --- |
+| #24 API hardening | Pagination of the study-space list, rate limits |
+| #23 Progressive Web App | Manifest, icons, service worker, offline page and last search offline |
+| #26 Live API sync | `sync_sources` from CKAN, WFS and Overpass, the sync log and *Refresh now* in the admin |
+| #27 Opening hours | Opening hours from OpenStreetMap, the *Open now* filter |
+| #25 Cloud deployment | Azure virtual machine, HTTPS with Let's Encrypt, nightly sync by cron |
+| #28 User accounts | Sign-up and login with username and password, failed-login limit, account deletion |
+| #29 Friends | Requests by whole username, accept, reject and remove |
+| #30 Study sessions | Sessions with friends and the fairest meeting place in PostGIS |
+| #41 App redesign | Full-screen map, floating panel, phone bottom sheet and tab bar |
+| #31 Walking times | Walking times next to every distance (the planned walking-area buffer was replaced, see below) |
+| #32 Documentation | This documentation, final deployment and demonstration |
+
+#31 first planned a shaded walking-area buffer around the starting point. Around a single point a straight-line buffer is a circle, so it would have repeated the radius search. Walking times on every result were built instead.
 
 Continuous integration, a verified clean installation and the engineering decisions are recorded in [docs/testing.md](docs/testing.md), [docs/deployment.md](docs/deployment.md) and [docs/architecture.md](docs/architecture.md#design-decisions). 
 
