@@ -6,10 +6,12 @@ R of about 6,371 km), and 0.005 degrees is about 556 m.
 from django.contrib.gis.db.models.fields import get_srid_info
 from django.contrib.gis.geos import MultiPolygon, Point, Polygon
 from django.db import connection
+from django.test import SimpleTestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from spaces.models import AdministrativeArea, StudySpace
+from spaces.spatial import walking_minutes
 
 NEARBY_URL = reverse("spaces:studyspace-nearby")
 NEAREST_URL = reverse("spaces:studyspace-nearest")
@@ -49,6 +51,13 @@ def search(url, **params):
     return url + "?" + "&".join(f"{key}={value}" for key, value in params.items())
 
 
+class WalkingMinutesTests(SimpleTestCase):
+    def test_rounds_up_to_whole_minutes_with_at_least_one(self):
+        # One minute at 1.3 m/s is 78 m.
+        cases = {0: 1, 1: 1, 78: 1, 79: 2, 156: 2, 780: 10}
+        self.assertEqual({metres: walking_minutes(metres) for metres in cases}, cases)
+
+
 class NearbyTests(APITestCase):
     def setUp(self):
         make_space("Origin Library", ORIGIN_LAT, space_type="library")
@@ -65,6 +74,8 @@ class NearbyTests(APITestCase):
         )
         for item, expected in zip(response.data, (0, 556, 1112)):
             self.assertAlmostEqual(item["distance_m"], expected, delta=1)
+        # 1.3 m/s is 78 m a minute, rounded up, and never less than 1 minute.
+        self.assertEqual([item["walking_minutes"] for item in response.data], [1, 8, 15])
 
     def test_type_and_confirmed_indoor_seating_filters(self):
         response = self.client.get(search(NEARBY_URL, radius=2000, type="cafe", indoor_seating="true"))
@@ -113,6 +124,7 @@ class NearestTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["name"], "Unknown-Seat Cafe")
         self.assertAlmostEqual(response.data["distance_m"], 556, delta=1)
+        self.assertEqual(response.data["walking_minutes"], 8)
 
     def test_no_match_returns_404(self):
         response = self.client.get(search(NEAREST_URL, type="library"))

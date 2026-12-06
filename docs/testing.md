@@ -4,8 +4,8 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 100 tests | A separate PostGIS test database created and removed by Django |
-| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs), [frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) | 73 + 27 checks | The running site with the committed data imported, in headless Chrome or Edge |
+| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 101 tests | A separate PostGIS test database created and removed by Django |
+| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs), [frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) | 74 + 28 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
 
@@ -31,7 +31,7 @@ The Django test database is separate from the application database and is delete
 | --- | --- | --- |
 | [test_models.py](../spaces/tests/test_models.py) | 5 | Space types and the three facility states; required fields and coordinates; duplicate sources and invalid types refused by the **database**; invalid boundaries; admin pages needing login and permission |
 | [test_api.py](../spaces/tests/test_api.py) | 16 | List, detail and 404; latitude and longitude not swapped; unknown facilities returned as `null`; filters and invalid filters; **write permissions** (no anonymous writes, CSRF token needed, each operation needs its own permission); create, update and delete; missing fields and invalid coordinates; source details cannot be faked; imported records cannot be deleted; pagination; rate limit |
-| [test_spatial.py](../spaces/tests/test_spatial.py) | 12 | Radius search with **known distances**, filters, no matches, and missing or invalid parameters; nearest space and its 404; area counts, including an **L-shaped area** that excludes a point inside its bounding box; buffer and intersection measured in metres; boundary coordinates in `[longitude, latitude]` order |
+| [test_spatial.py](../spaces/tests/test_spatial.py) | 13 | Radius search with **known distances** and **walking times** (rounded up, at least 1 minute), filters, no matches, and missing or invalid parameters; nearest space and its 404; area counts, including an **L-shaped area** that excludes a point inside its bounding box; buffer and intersection measured in metres; boundary coordinates in `[longitude, latitude]` order |
 | [test_imports.py](../spaces/tests/test_imports.py) | 7 | **Repeat imports create no duplicates**; missing, invalid and swapped coordinates; unknown facilities stay unknown; locked facilities survive a re-import; conflicting IDs undo the whole import; **ITM to EPSG:4326 transformation** |
 | [test_facilities.py](../spaces/tests/test_facilities.py) | 2 | Missing OSM tags stay unknown; explicit yes and no |
 | [test_environment.py](../spaces/tests/test_environment.py) | 6 | PostGIS is available; the map page loads; security headers; no script inserts API data as HTML; `DEBUG` is off by default; no deployment warnings with HTTPS on |
@@ -46,11 +46,11 @@ The Django test database is separate from the application database and is delete
 
 ## Browser tests
 
-[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 73 checks cover:
+[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 74 checks cover:
 
 - **Nginx** serving static files with `Cache-Control: no-cache`, each security header sent once, and the admin's referrer policy for map tiles;
 - the all-spaces map, the self-hosted font, one `h1` and one live region;
-- campus search: the top 10 cards in the **same order and with the same IDs as the API**, matching numbered markers, the starting-point pin;
+- campus search: the top 10 cards in the **same order and with the same IDs as the API**, each showing the API's walking time, matching numbered markers, the starting-point pin;
 - **card facility chips matching true/false/unknown in the API**; library cards and popups showing no facility list; a café filter keeping every library; 50 results matching the API;
 - card click and marker click highlighting each other; overlapping markers stacked nearest on top;
 - filters and *Reset filters*; the UCD empty state with *Show nearest match* and *Search a wider area*; no type selected;
@@ -69,13 +69,13 @@ The Django test database is separate from the application database and is delete
 
 The script exits with code 1 on any failure. Optional settings are `STUDYSMART_URL`, `BROWSER`, `BLOCK_MAP_TILES=1` and `SCREENSHOT_DIR` (see the file header).
 
-[frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) tests the study session pages with the same kind of driver. It signs up two temporary accounts through the sign-up form and makes them friends. The browser is logged in as the first person. The script plays the second person through the API. Both accounts are deleted at the end, which also deletes the session. The 27 checks cover:
+[frontend-tests/session-ui.test.mjs](../frontend-tests/session-ui.test.mjs) tests the study session pages with the same kind of driver. It signs up two temporary accounts through the sign-up form and makes them friends. The browser is logged in as the first person. The script plays the second person through the API. Both accounts are deleted at the end, which also deletes the session. The 28 checks cover:
 
 - starting a session from the sessions page with a friend ticked, which opens the session's page;
 - *exact spot* unticked on load, and nothing on the map before anyone shares;
 - *Share my location* with an emulated location; the friend gets no exact location unless it is ticked;
 - the friend sharing, and the page **picking it up by itself within 20 seconds**, with the suggested place matching the API;
-- a friend who hides their spot showing only a walking time, with no dot and no line;
+- a friend who hides their spot showing only a walking time, with no dot and no line, while your own row shows your distance and walking time;
 - **no requests at all for 22 seconds while the tab is hidden** (simulated, as a headless browser has no real tab to switch away from), and an immediate refresh when it is visible again;
 - *Stop sharing* taking the suggestion away, and *Pick on map* sharing a point tapped on the map;
 - at phone width, the panel as a sheet above the tab bar, the Sessions tab marked as the current page, and the sheet handle's label;
@@ -130,6 +130,7 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-12-06 | Branch `feature/30-session-screens` (#30, screens), development environment | 99 tests passed in random order (seed 6111842999); `check` clean. Session browser checks: 27 of 27 in four runs in a row, once with map tiles blocked. Two earlier runs failed at *Pick on map* because the test clicked outside the headless window, which was only 500 by 320 pixels; the test now sets the page size itself. Map browser checks after the shared bottom-sheet change: 66 of 66 in three of four runs; the first run, straight after restarting `web`, failed one check, which was not recorded. CI to confirm before merging |
 | 2026-12-06 | Branch `fix/cache-and-sheet-drag`, cache fix, development environment | 100 tests passed in random order (seed 9765807297). Nginx sends static files with `Cache-Control: no-cache`, the security headers are still sent, and an unchanged file answers `304`. A throwaway script played a deploy with the map page open: after `map.css` changed and `web` restarted, the page reloaded once by itself, used the new stylesheet and did not reload again. Map browser checks: 67 of 67 in four of five runs. The other run, the first after a restart, failed *installable* because DevTools did not answer ("Unable to fetch errors for target"). Session browser checks: 27 of 27 |
 | 2026-12-06 | Branch `fix/cache-and-sheet-drag`, with the easier sheet drag added | 100 tests passed in random order (seed 7893846861). Map browser checks: 73 of 73 in two runs started straight after restarting `web`, and the 6 new touch checks passed in one more run whose *installable* check failed again because DevTools did not answer. One other run hung with no output for over 10 minutes and was stopped. Its output had been filtered, so where it stopped is not known. Session browser checks: 27 of 27. CI on commit `06d4ab0` then failed *tapping a chip still toggles it*: the first tap starts a search whose results raise the sheet, so the second tap missed the chip. The test now waits for the search and measures the chip again before each tap. 73 of 73 in two local runs after that |
+| 2026-12-06 | Branch `feature/31-walking-times`, development environment | 101 tests passed in random order (seed 6896180217). Map browser checks: 74 of 74 in the third run. The first run passed every check except *installable* (DevTools did not answer, as before). The second hung after 44 checks and was stopped. The new walking-time check passed in all three. Session browser checks: 28 of 28 |
 
 ## What is not automated
 

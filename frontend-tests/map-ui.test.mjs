@@ -205,6 +205,7 @@ const cards = () => evaluate(`[...document.querySelectorAll(".result-card")].map
     number: card.querySelector(".result-number").textContent,
     name: card.querySelector(".result-title span:last-child").textContent,
     active: card.getAttribute("aria-current") === "true",
+    meta: card.querySelector(".result-meta").textContent,
     hasFacilities: !!card.querySelector(".facility-list"),
     yes: card.querySelectorAll(".facility--yes").length,
     no: card.querySelectorAll(".facility:not(.facility--yes):not(.facility--unknown)").length,
@@ -436,6 +437,8 @@ async function run() {
     check("summary shows top 10 of the API total", (await summary()).startsWith(`Showing 10 of ${nearbyTcd.length} nearby study spaces`), await summary());
     check("10 cards in API distance order", tcdCards.length === 10
         && tcdCards.every((card, i) => card.id === nearbyTcd[i].id && card.number === String(i + 1)));
+    check("cards show the API's walking time after the distance", tcdCards.every((card, i) =>
+        card.meta.endsWith(` · ~${nearbyTcd[i].walking_minutes} min walk`)), tcdCards[0]?.meta);
     const resultMarkers = await markers();
     check("10 numbered markers match the cards", resultMarkers.length === 10
         && tcdCards.every((card) => resultMarkers.some((m) => m.label === card.number && m.title === card.name)));

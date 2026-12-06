@@ -148,7 +148,7 @@ function buildPopup(space) {
     appendElement(popup, "p", `${SPACE_TYPES[space.space_type].label} · ${space.address || "Address not recorded"}`);
     if (space.distance_m !== undefined) {
         // distance_m is calculated by PostGIS. The browser only formats it.
-        appendElement(popup, "p", `Distance: ${formatDistance(space.distance_m)}`).className = "popup-distance";
+        appendElement(popup, "p", `Distance: ${formatTrip(space)}`).className = "popup-distance";
     }
     const hours = openingText(space);
     appendElement(popup, "p", hours.text).className = `result-hours result-hours--${hours.state}`;
@@ -184,6 +184,13 @@ function facilityText(value) {
 
 export function formatDistance(metres) {
     return metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`;
+}
+
+/* "850 m · ~11 min walk". The server works out the minutes. Results saved offline before
+   walking times existed have none, so they show the distance only. */
+export function formatTrip(space) {
+    const distance = formatDistance(space.distance_m);
+    return space.walking_minutes == null ? distance : `${distance} · ~${space.walking_minutes} min walk`;
 }
 
 export function appendElement(parent, tagName, text) {

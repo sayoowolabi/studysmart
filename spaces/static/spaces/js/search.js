@@ -16,7 +16,7 @@
  */
 import {NetworkError, fetchJson, isAbortError} from "./api.js";
 import {loadLastSearch, saveLastSearch, savedTimeText} from "./last-search.js";
-import {formatDistance, setMarkerHighlight, showSpaces} from "./markers.js";
+import {formatDistance, formatTrip, setMarkerHighlight, showSpaces} from "./markers.js";
 import {clearResults, markActiveResult, renderLoading, renderResults} from "./results.js";
 import {collapseSheet, expandSheet, isPhone, mapPadding} from "./sheet.js";
 import {clearStatus, setStatus} from "./status.js";
@@ -463,7 +463,7 @@ async function showNearestMatch() {
     expandSheet();
     selectResult(space.id, {fromMap: true});
     const text = `Nothing matched within ${formatDistance(selectedRadius())}. `
-        + `The nearest match is ${space.name}, ${formatDistance(space.distance_m)} away.`;
+        + `The nearest match is ${space.name}: ${formatTrip(space)}.`;
     showSummary(text);
     saveLastSearch({spaces: [space], numbered: true, summary: text, origin: savedOrigin()});
 }

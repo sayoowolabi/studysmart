@@ -9,6 +9,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import FACILITY_FIELDS, SOURCE_OWNED_FIELDS, StudySpace
+from .spatial import walking_minutes
 
 
 class StudySpaceSerializer(serializers.ModelSerializer):
@@ -91,15 +92,19 @@ class StudySpaceSerializer(serializers.ModelSerializer):
 
 
 class StudySpaceDistanceSerializer(StudySpaceSerializer):
-    """A study space plus its distance from the search point, from the distance annotation."""
+    """A study space plus its distance from the search point and a rough walking time."""
 
     distance_m = serializers.SerializerMethodField()
+    walking_minutes = serializers.SerializerMethodField()
 
     class Meta(StudySpaceSerializer.Meta):
-        fields = [*StudySpaceSerializer.Meta.fields, "distance_m"]
+        fields = [*StudySpaceSerializer.Meta.fields, "distance_m", "walking_minutes"]
 
     def get_distance_m(self, space):
         return round(space.distance.m, 1)
+
+    def get_walking_minutes(self, space):
+        return walking_minutes(space.distance.m)
 
 
 class StudySpaceNearestSerializer(StudySpaceDistanceSerializer):

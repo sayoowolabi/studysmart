@@ -7,6 +7,7 @@
  * Names are inserted with textContent, never as HTML.
  */
 import {initSheet, expandSheet, collapseSheet, mapPadding} from "../../spaces/js/sheet.js";
+import {formatTrip} from "../../spaces/js/markers.js";
 import {api, timeLeft} from "./session-api.js";
 
 const REFRESH_MS = 20000; // How often the page asks for changes while it is visible.
@@ -109,7 +110,12 @@ function memberNote(person) {
     if (!person.has_shared) {
         return "Has not shared yet";
     }
-    const parts = [person.walking_minutes === null ? "Shared" : `About ${person.walking_minutes} min walk`];
+    // The distance only comes with your own trip, or a friend who shows their exact spot.
+    let trip = "Shared";
+    if (person.walking_minutes !== null) {
+        trip = person.distance_m === null ? `~${person.walking_minutes} min walk` : formatTrip(person);
+    }
+    const parts = [trip];
     if (person.is_you) {
         parts.push(person.show_exact ? "friends see your exact spot" : "friends only see your walking time");
     } else if (!person.show_exact) {
