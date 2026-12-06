@@ -300,7 +300,10 @@ async function run() {
         `${await text("suggestion-name")} vs ${expected?.name}`);
     const notes = await memberNotes();
     const bNote = notes.find((note) => note.includes(b.username)) ?? "";
-    check("a friend who hides their spot shows walking time only", /About \d+ min walk · exact spot hidden/.test(bNote), bNote);
+    check("a friend who hides their spot shows walking time only", /~\d+ min walk · exact spot hidden/.test(bNote)
+        && !/\d k?m · /.test(bNote), bNote);
+    const aNote = notes.find((note) => note.includes(a.username)) ?? "";
+    check("your own row shows distance and walking time", /\d+(\.\d)? k?m · ~\d+ min walk/.test(aNote), aNote);
     check("a hidden friend has no dot and no line", (await memberMarkers()) === 1 && (await lines()) === 1,
         `${await memberMarkers()} dots, ${await lines()} lines`);
 

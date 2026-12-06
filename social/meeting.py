@@ -1,7 +1,6 @@
 # AI assistance: this file was written with Claude.
 """Finds the fairest place to meet. All geometry work runs in PostGIS."""
 import json
-import math
 
 from django.contrib.gis.db.models import Collect, PointField
 from django.contrib.gis.db.models.functions import AsGeoJSON, Centroid, Distance
@@ -11,12 +10,11 @@ from django.db.models.functions import Cast, Greatest, Round
 
 from spaces.models import StudySpace
 from spaces.opening_hours import dublin_now
-from spaces.spatial import MakeLine
+from spaces.spatial import MakeLine, walking_minutes
 from spaces.views import open_now_filter
 
 MIN_PEOPLE = 2
 SEARCH_RADII_M = (2000, 5000)
-WALKING_SPEED_M_PER_S = 1.3
 
 # Geography measures in metres on the ground. Plain EPSG:4326 geometry would measure in degrees.
 GEOGRAPHY = PointField(geography=True, srid=4326)
@@ -61,7 +59,7 @@ def trips_to(members, space):
     return {
         member.pk: {
             "distance_m": round(member.distance.m, 1),
-            "walking_minutes": math.ceil(member.distance.m / WALKING_SPEED_M_PER_S / 60),
+            "walking_minutes": walking_minutes(member.distance.m),
             "line": json.loads(member.line),
         }
         for member in shared

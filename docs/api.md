@@ -122,7 +122,7 @@ Every study-space endpoint returns objects with these fields:
 | `opening_hours`, `opening_hours_source` | Read-only. The hours in OpenStreetMap's `opening_hours` format, and where they came from. Empty when not recorded. They are changed by the imports or in the admin, not through the API |
 | `opening_status` | Read-only, worked out for the moment of the request in Dublin time. `open` is `true`, `false`, or `null` when the hours are unknown or cannot be read. `closes_at` is when an open place next closes (`null` if it never closes, as for 24/7). `opens_at` is when a closed place next opens within a week. Both are ISO 8601 with the Dublin offset |
 
-The search endpoints add `distance_m` (metres, one decimal place). The raw `source_attributes` are not exposed.
+The search endpoints add `distance_m` (metres, one decimal place) and `walking_minutes`, a rough straight-line walking time at 1.3 m/s, rounded up, and at least 1. It does not follow streets. The raw `source_attributes` are not exposed.
 
 ---
 
@@ -176,7 +176,8 @@ Study spaces within a radius of a point, nearest first. PostGIS: `ST_DistanceSph
     "laptop_allowed": null,
     "source_id": "node/2681836817",
     "…": "other study-space fields",
-    "distance_m": 177.5
+    "distance_m": 177.5,
+    "walking_minutes": 3
   }
 ]
 ```
@@ -200,6 +201,7 @@ The single closest study space matching the filters, with no distance limit. Pos
   "indoor_seating": null,
   "…": "other study-space fields",
   "distance_m": 611.3,
+  "walking_minutes": 8,
   "line": {"type": "LineString", "coordinates": [[-6.25443, 53.34371], [-6.24528, 53.343091]]}
 }
 ```
@@ -378,7 +380,7 @@ Every endpoint needs a login, and `POST` and `DELETE` need a CSRF token. A sessi
 
 `state` is `waiting` (fewer than two people have shared), `suggested` or `no_space_found` (nothing within 5 km of the middle point).
 
-Other members see your `location`, `distance_m` and `line` only if you send `show_exact: true`. Otherwise these are `null`. Everyone sees `walking_minutes`, a rough time for a straight line at 1.3 m/s.
+Other members see your `location`, `distance_m` and `line` only if you send `show_exact: true`. Otherwise these are `null`. Everyone sees `walking_minutes`, a rough time for a straight line at 1.3 m/s, rounded up, the same as in the search results.
 
 The suggested place is the one where the longest trip is shortest. Trips are rounded to a metre. A tie goes to the smaller total distance, then the lower ID.
 

@@ -1,5 +1,6 @@
 """Spatial queries for the API. All geometry work runs in PostGIS, not Python."""
 import json
+import math
 
 from django.contrib.gis.db.models import LineStringField, PolygonField
 from django.contrib.gis.db.models.functions import AsGeoJSON, Distance, GeoFunc
@@ -8,6 +9,15 @@ from django.contrib.gis.measure import D
 from django.db.models import Count, Subquery
 
 from .models import AdministrativeArea, StudySpace
+
+
+# An average walking pace. Used for the search results and for study sessions.
+WALKING_SPEED_M_PER_S = 1.3
+
+
+def walking_minutes(metres):
+    """A rough straight-line walk, rounded up and never less than 1 minute. It does not follow streets."""
+    return max(1, math.ceil(metres / WALKING_SPEED_M_PER_S / 60))
 
 
 def search_point(latitude, longitude):

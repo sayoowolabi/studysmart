@@ -35,6 +35,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - Filters: type (libraries, cafés), *Open now* and distance (500 m – 5 km) as a row of chips, and under *More filters* the number of results and **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
 - **Opening hours and an Open now filter**: cards and popups say "Open until 18:00", "Closes soon", "Closed · opens Tue 09:00" or "Hours unknown", worked out in Dublin time. *Open now* hides places known to be closed and keeps places whose hours are unknown. Café hours come from OpenStreetMap. Library hours come from OpenStreetMap's own library records, matched to the council's libraries by PostGIS (22 of 24 matched, 14 with readable hours on 29 November 2026).
 - Fallbacks when nothing is within the radius: *Search a wider area* and *Show nearest match*.
+- Cards and popups show the distance and a rough walking time, for example "850 m · ~11 min walk" (straight line at 1.3 m/s, not along streets).
 - Popups with address, distance and indoor seating, outdoor seating and Wi-Fi as Yes / No / **Unknown**, plus source and licence. Libraries show no facility list, because the library dataset records none.
 - Optional administrative-area boundary overlay, and a table of **library and café counts per area** on the About page.
 - An **About** page (linked from the header) explaining who StudySmart is for, how to use it and where its data comes from.
@@ -228,9 +229,9 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 100 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 73 checks | `node frontend-tests/map-ui.test.mjs` |
-| Browser tests of the study session pages (same needs; makes two temporary accounts and deletes them) | 27 checks | `node frontend-tests/session-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 101 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 74 checks | `node frontend-tests/map-ui.test.mjs` |
+| Browser tests of the study session pages (same needs; makes two temporary accounts and deletes them) | 28 checks | `node frontend-tests/session-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
 [GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.
@@ -284,6 +285,7 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 **Application**
 
 - Facility counts on the filters reflect the moment the page loaded.
+- Walking times are straight-line estimates at 1.3 m/s, so a walk around a river or a block takes longer. They do not update as you move: run the search again from your new location.
 - Choosing an arbitrary map point needs a pointer or touch; keyboard users can choose a campus, their location or a marker.
 - Accounts have no password change or reset, because no email address is stored. An administrator can set a new password in the admin.
 - Geolocation needs a secure origin, so it works on `localhost` but not when the site is opened from another device over plain HTTP.
