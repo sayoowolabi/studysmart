@@ -743,11 +743,19 @@ async function run() {
             check("phone: a sideways swipe scrolls the chips and does not move the sheet", await sheet() === "peek" && scrolled > 0,
                 `${await sheet()}, chips scrolled ${scrolled} px`);
             await evaluate(`document.querySelector(".chip-scroller").scrollLeft = 0`);
-            await touchTap(chipMiddle);
+            // A chip tap runs a new search, and its results raise the sheet. So the chip is measured again before each tap.
+            const chipNow = async () => {
+                const rect = await evaluate(box("label[for=type-library]"));
+                return {x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2)};
+            };
+            await touchTap(await chipNow());
             const untickedByTap = await waitFor(`!document.getElementById("type-library").checked`, 3000);
-            await touchTap(chipMiddle);
+            await waitFor(searchDone);
+            await sleep(400); // The sheet's height transition.
+            await touchTap(await chipNow());
             const tickedAgain = await waitFor(`document.getElementById("type-library").checked`, 3000);
-            check("phone: tapping a chip still toggles it", untickedByTap && tickedAgain);
+            check("phone: tapping a chip still toggles it", untickedByTap && tickedAgain,
+                `first tap ${untickedByTap ? "unticked" : "missed"}, second tap ${tickedAgain ? "ticked" : "missed"}`);
             await waitFor(searchDone);
             await send("Emulation.setTouchEmulationEnabled", {enabled: false});
             continue; // The phone screenshot was taken above, with the sheet at half height.
