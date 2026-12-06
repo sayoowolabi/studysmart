@@ -2,25 +2,22 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>{% block title %}{% endblock %} · StudySmart</title>
     {% include "spaces/includes/head_assets.html" %}
     <link rel="stylesheet" href="{% static 'spaces/css/map.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
-<body class="about-page">
-    <header class="app-header">
-        <a class="brand" href="{% url 'spaces:home' %}"><img class="brand-mark" src="{% static 'spaces/icons/icon.svg' %}" alt="" width="32" height="32">StudySmart</a>
-        <span class="brand-tagline">Find a library or café to study in Dublin</span>
-        <nav class="app-nav" aria-label="Site">
-            <a class="nav-pill" href="{% url 'spaces:home' %}">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5 M11 6l-6 6l6 6"/></svg>Back to the map
-            </a>
-        </nav>
-    </header>
+<body>
+    {% include "spaces/includes/icons.html" %}
+    {% include "spaces/includes/app_header.html" %}
 
-    <main class="about-content account-content">
-        {% block content %}{% endblock %}
+    <main class="page-main">
+        <div class="page-content {% block content_class %}page-content--narrow{% endblock %}">
+            {% block content %}{% endblock %}
+        </div>
     </main>
+
+    {% include "spaces/includes/tab_bar.html" %}
 </body>
 </html>

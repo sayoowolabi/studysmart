@@ -8,16 +8,17 @@ StudySmart is a three-tier web mapping application: a browser frontend, a Django
 flowchart TB
     subgraph Browser["Browser"]
         direction TB
-        Page["home.html<br/>Bootstrap layout, campus list, filters"]
+        Page["home.html<br/>full-screen map, floating panel or bottom sheet,<br/>search bar, filter chips"]
         Main["map.js<br/>creates Leaflet map, starts modules"]
         Search["search.js<br/>starting point, filters, searches,<br/>card ↔ marker selection"]
         Results["results.js<br/>result cards"]
         Markers["markers.js<br/>markers and popups"]
-        Areas["areas.js<br/>boundary overlay, area table"]
+        Areas["areas.js<br/>boundary overlay"]
+        Sheet["sheet.js<br/>panel and phone bottom sheet"]
         Api["api.js<br/>fetch + errors"]
         Status["status.js<br/>map messages"]
-        Page --> Main --> Search & Areas
-        Search --> Results & Markers & Api & Status
+        Page --> Main --> Search & Areas & Sheet
+        Search --> Results & Markers & Api & Status & Sheet
         Areas --> Api
     end
 
@@ -102,7 +103,7 @@ The list, nearest and area endpoints follow the same path. Each search is one da
 
 ## Frontend modules
 
-The page is a Django template with native JavaScript ES modules: no framework, bundler or build step.
+The page is a Django template with native JavaScript ES modules: no framework, bundler or build step. Every page shares one header (`includes/app_header.html`) and, on phones, one tab bar (`includes/tab_bar.html`).
 
 | Module | Responsibility |
 | --- | --- |
@@ -110,7 +111,9 @@ The page is a Django template with native JavaScript ES modules: no framework, b
 | [search.js](../spaces/static/spaces/js/search.js) | Starting point (campus, geolocation, pick on map), filters, the three search modes, the line naming the areas a search reaches, cancelling superseded requests, card–marker selection |
 | [results.js](../spaces/static/spaces/js/results.js) | Numbered result cards, facility summaries, category illustrations, loading placeholders |
 | [markers.js](../spaces/static/spaces/js/markers.js) | Marker icons, highlighting and stacking order, popups, distance formatting |
-| [areas.js](../spaces/static/spaces/js/areas.js) | Boundary overlay and the per-area statistics table |
+| [sheet.js](../spaces/static/spaces/js/sheet.js) | The search and results panel: floating on tablets and desktops, a bottom sheet with three heights on phones (handle button and drag), and padding so `fitBounds` never hides results under it |
+| [areas.js](../spaces/static/spaces/js/areas.js) | Boundary overlay |
+| [about.js](../spaces/static/spaces/js/about.js) | The per-area statistics table on the About page |
 | [api.js](../spaces/static/spaces/js/api.js) | `fetchJson` with HTTP error handling |
 | [status.js](../spaces/static/spaces/js/status.js) | Loading and error messages over the map |
 

@@ -1,6 +1,5 @@
-/* Administrative areas. Handles the optional boundary overlay and the table of counts per area. */
+/* Administrative areas. Handles the optional boundary overlay. The counts per area are on the About page (about.js). */
 import {fetchJson} from "./api.js";
-import {appendElement} from "./markers.js";
 import {showWarning} from "./status.js";
 
 export async function loadAreaBoundaries(map, url) {
@@ -28,33 +27,4 @@ export async function loadAreaBoundaries(map, url) {
     });
     // Off by default. The layer control in the top-right corner turns it on and off.
     L.control.layers(null, {"Area boundaries": boundaries}).addTo(map);
-}
-
-/* Fills the sidebar table from /api/areas/coverage/, where PostGIS does the counting. */
-export async function loadAreaStatistics(url) {
-    const status = document.getElementById("area-status");
-    const table = document.getElementById("area-table");
-    let areas;
-    try {
-        areas = await fetchJson(url);
-    } catch (error) {
-        console.error(error);
-        status.textContent = "Area statistics could not be loaded.";
-        return;
-    }
-    if (areas.length === 0) {
-        status.textContent = "No administrative areas have been imported.";
-        return;
-    }
-
-    const body = table.querySelector("tbody");
-    for (const area of areas) {
-        const row = appendElement(body, "tr");
-        appendElement(row, "th", area.name).scope = "row";
-        for (const count of [area.library_count, area.cafe_count, area.total_count]) {
-            appendElement(row, "td", String(count)).className = "text-end";
-        }
-    }
-    status.remove();
-    table.hidden = false;
 }

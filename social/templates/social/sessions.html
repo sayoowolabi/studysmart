@@ -1,0 +1,10 @@
+{% extends "social/base.html" %}
+{% block title %}Study sessions{% endblock %}
+{% block content %}
+<h1>Study sessions</h1>
+<p class="page-lead">Start a session with your friends, share where you are, and StudySmart suggests the study space that is fairest for everyone to reach.</p>
+<section class="page-section">
+    <p>Study sessions are on their way. Add some friends in the meantime.</p>
+    <p><a class="btn btn-primary" href="{% url 'social:friends' %}">Friends</a></p>
+</section>
+{% endblock %}

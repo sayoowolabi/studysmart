@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>StudySmart · Dublin study spaces</title>
     {% include "spaces/includes/head_assets.html" %}
     <!-- Leaflet 1.9.4 is served from this site (BSD-2 licence in vendor/leaflet/LICENSE). -->
@@ -14,185 +14,16 @@
     <script type="module" src="{% static 'spaces/js/pwa.js' %}"></script>
 </head>
 <body class="app" data-sw-url="{% url 'spaces:service-worker' %}">
-    <!-- Icons drawn for StudySmart and used by <use href="#…">. Card thumbnails are illustrations, not photos. -->
-    <svg xmlns="http://www.w3.org/2000/svg" hidden>
-        <symbol id="icon-library" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2.5Z M4 19.5A2 2 0 0 0 6 21h13 M8 7h7 M8 11h5"/></symbol>
-        <symbol id="icon-cafe" viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z M16 10h1.5a2.5 2.5 0 0 1 0 5H16 M8 3.5v2.5 M12 3.5v2.5"/></symbol>
-        <symbol id="icon-locate" viewBox="0 0 24 24"><path d="M12 2v3 M12 19v3 M2 12h3 M19 12h3 M12 8a4 4 0 1 1 0 8a4 4 0 0 1 0-8Z"/></symbol>
-        <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11Z M12 7.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 0 1 0-5Z"/></symbol>
-    </svg>
-
-    <header class="app-header">
-        <h1 class="brand"><img class="brand-mark" src="{% static 'spaces/icons/icon.svg' %}" alt="" width="32" height="32">StudySmart</h1>
-        <span class="brand-tagline">Find a library or café to study in Dublin</span>
-        <nav class="app-nav" aria-label="Site">
-            <!-- Hidden until the browser says StudySmart can be installed (see pwa.js). -->
-            <button type="button" id="install-button" class="nav-pill" hidden>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5l5-5 M5 20h14"/></svg>Install app
-            </button>
-            <a class="nav-pill" href="{% url 'spaces:about' %}">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18Z M12 11v5 M12 7.5v.01"/></svg>About
-            </a>
-            {% include "social/includes/account_nav.html" %}
-        </nav>
-    </header>
+    {% include "spaces/includes/icons.html" %}
+    {% include "spaces/includes/app_header.html" %}
 
     <main class="app-layout">
-        <!-- On large screens .panel is the left column. On smaller screens its two parts stack around the map. -->
-        <div class="panel">
-            <div class="panel-controls">
-                <section class="step" aria-labelledby="step-location">
-                    <h2 id="step-location" class="step-title"><span class="step-number" aria-hidden="true">1</span>Where are you studying from?</h2>
-                    <label for="campus-select" class="form-label small fw-semibold">University campus</label>
-                    <select id="campus-select" class="form-select">
-                        <option value="" selected>Choose a campus…</option>
-                        {% for campus in campuses %}
-                        <option value="{{ campus.slug }}" data-lat="{{ campus.latitude|stringformat:'s' }}"
-                                data-lng="{{ campus.longitude|stringformat:'s' }}" data-note="{{ campus.coverage_note }}">{{ campus.name }}</option>
-                        {% endfor %}
-                    </select>
-                    <p id="campus-note" class="coverage-note" hidden></p>
-
-                    <div class="location-actions">
-                        <button type="button" id="locate-button" class="btn btn-outline-primary btn-sm">
-                            <svg class="icon" aria-hidden="true"><use href="#icon-locate"></use></svg>Use my location
-                        </button>
-                        <button type="button" id="choose-location" class="btn btn-outline-secondary btn-sm" aria-pressed="false">
-                            <svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg><span id="choose-label">Pick on map</span>
-                        </button>
-                    </div>
-                    <div class="location-status">
-                        <p id="location-text" class="mb-0">No starting point yet.</p>
-                        <button type="button" id="clear-location" class="btn btn-link btn-sm p-0" hidden>Clear</button>
-                    </div>
-                    <p id="location-error" class="location-error" role="alert" hidden></p>
-                </section>
-
-                <form id="search-form" class="step" aria-labelledby="step-filters">
-                    <!-- Open on large screens. search.js closes it on phones and tablets to keep the map in view. -->
-                    <details id="filters-details" class="filters" open>
-                    <summary class="filters-summary">
-                        <h2 id="step-filters" class="step-title mb-0"><span class="step-number" aria-hidden="true">2</span>Filters</h2>
-                        <span id="filter-summary" class="filter-summary"></span>
-                    </summary>
-                    <div class="filters-body">
-
-                    <fieldset class="filter-group">
-                        <legend class="filter-legend">Distance</legend>
-                        <div class="chip-row">
-                            {% for radius in radius_choices %}
-                            <input type="radio" class="btn-check" name="radius" value="{{ radius }}" id="radius-{{ radius }}"{% if radius == 1000 %} checked{% endif %}>
-                            <label class="btn chip" for="radius-{{ radius }}">{% if radius < 1000 %}{{ radius }} m{% else %}{% widthratio radius 1000 1 %} km{% endif %}</label>
-                            {% endfor %}
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="filter-group">
-                        <legend class="filter-legend">Results shown</legend>
-                        <div class="chip-row">
-                            {% for size in result_size_choices %}
-                            <input type="radio" class="btn-check" name="result-size" value="{{ size }}" id="result-size-{{ size }}"{% if forloop.first %} checked{% endif %}>
-                            <label class="btn chip" for="result-size-{{ size }}">{{ size }}</label>
-                            {% endfor %}
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="filter-group">
-                        <legend class="filter-legend">Type</legend>
-                        <div class="chip-row">
-                            <input class="btn-check" type="checkbox" name="type" value="library" id="type-library" checked>
-                            <label class="btn chip" for="type-library">Libraries</label>
-                            <input class="btn-check" type="checkbox" name="type" value="cafe" id="type-cafe" checked>
-                            <label class="btn chip" for="type-cafe">Cafés</label>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="filter-group" aria-describedby="open-now-help">
-                        <legend class="filter-legend">Opening hours</legend>
-                        <div class="chip-row">
-                            <input class="btn-check" type="checkbox" name="open_now" value="true" id="open-now">
-                            <label class="btn chip" for="open-now">Open now</label>
-                        </div>
-                        <p id="open-now-help" class="filter-help">
-                            Hides places that are closed right now. Places whose hours are not recorded stay
-                            on the map, marked "Hours unknown". Public holidays are not taken into account.
-                        </p>
-                    </fieldset>
-
-                    <fieldset class="filter-group" aria-describedby="facility-help">
-                        <legend class="filter-legend">Filter cafés</legend>
-                        <div class="chip-row">
-                            {% for facility in facility_filters %}
-                            {# Café counts come from the database when the page loads. A facility that no café confirms is disabled. #}
-                            <input class="btn-check" type="checkbox" name="facility" value="{{ facility.field }}"
-                                   id="facility-{{ facility.field }}"{% if facility.confirmed == 0 %} disabled{% endif %}>
-                            <label class="btn chip" for="facility-{{ facility.field }}">
-                                {{ facility.label }}
-                                {% if facility.confirmed == 0 %}<span class="chip-count">(no confirmed records yet)</span>
-                                {% elif facility.confirmed %}<span class="chip-count">({{ facility.confirmed }} confirmed)</span>{% endif %}
-                            </label>
-                            {% endfor %}
-                        </div>
-                        <p id="facility-help" class="filter-help">
-                            Only cafés whose source confirms a facility are shown; unknown is never treated as yes.
-                            These filters do not affect libraries. Seating is not live availability.
-                        </p>
-                    </fieldset>
-
-                    <button type="button" id="reset-filters" class="btn btn-link btn-sm p-0">Reset filters</button>
-                    </div>
-                    </details>
-                </form>
-            </div>
-
-            <section class="panel-results step" aria-labelledby="results-heading">
-                <h2 id="results-heading" class="step-title"><span class="step-number" aria-hidden="true">3</span>Nearby study spaces</h2>
-                {# One live region. The area line is inside it, so a screen reader announces both. #}
-                <p id="results-summary" class="results-summary" role="status" aria-live="polite">
-                    <span id="results-summary-text">Choose a starting point to see the nearest study spaces.</span>
-                    <span id="results-areas" class="results-areas" hidden></span>
-                </p>
-                <ol id="results-list" class="result-list"></ol>
-                <div id="results-actions" class="results-actions" hidden>
-                    <button type="button" id="widen-radius" class="btn btn-sm btn-primary">Search a wider area</button>
-                    <button type="button" id="show-nearest" class="btn btn-sm btn-outline-primary">Show nearest match</button>
-                </div>
-
-                <details class="about-data">
-                    <summary>About the data</summary>
-                    <h3 id="areas-heading" class="h6 mt-3">All Recorded Study Spaces by Area</h3>
-                    <p class="filter-help mt-0">
-                        Dataset-wide counts calculated by PostGIS. The search location, radius and filters above
-                        do not change these numbers.
-                    </p>
-                    <p id="area-status" class="small">Loading area statistics…</p>
-                    <table id="area-table" class="table table-sm small mb-2" aria-labelledby="areas-heading" hidden>
-                        <thead>
-                            <tr>
-                                <th scope="col">Area</th>
-                                <th scope="col" class="text-end">Libraries</th>
-                                <th scope="col" class="text-end">Cafés</th>
-                                <th scope="col" class="text-end">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                    <p class="filter-help">
-                        Libraries: Dublin City Council (CC BY). Cafés: © OpenStreetMap contributors (ODbL).
-                        Campus locations: © OpenStreetMap contributors. Coverage is the Dublin City Council area;
-                        facilities are source-reported and many are not recorded.
-                    </p>
-                </details>
-            </section>
-        </div>
-
         <div class="map-wrapper">
             <div id="map" class="map" role="region" aria-label="Map of Dublin libraries and cafés"
                  data-spaces-url="{% url 'spaces:studyspace-list' %}"
                  data-nearby-url="{% url 'spaces:studyspace-nearby' %}"
                  data-nearest-url="{% url 'spaces:studyspace-nearest' %}"
                  data-areas-url="{% url 'spaces:area-list' %}"
-                 data-coverage-url="{% url 'spaces:area-coverage' %}"
                  data-intersecting-url="{% url 'spaces:area-intersecting' %}"
                  data-sync-status-url="{% url 'spaces:sync-status' %}"></div>
 
@@ -218,6 +49,141 @@
                 <p id="data-freshness" class="legend-note" hidden></p>
             </section>
         </div>
+
+        <!-- Floats over the left of the map on wide screens. On phones it is a bottom sheet (see sheet.js). -->
+        <div id="panel" class="panel" data-sheet="peek">
+            <button type="button" id="sheet-handle" class="sheet-handle" aria-controls="panel" aria-expanded="false">
+                <span class="visually-hidden">Show more of the results</span>
+            </button>
+            <h1 class="visually-hidden">StudySmart: find a library or café to study in Dublin</h1>
+
+            <div class="panel-controls">
+                <section aria-labelledby="search-heading">
+                    <h2 id="search-heading" class="visually-hidden">Where are you studying from?</h2>
+                    <div class="searchbar">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-school"></use></svg>
+                        <label for="campus-select" class="visually-hidden">Start from a university campus</label>
+                        <select id="campus-select" class="form-select searchbar-select">
+                            <option value="" selected>Choose a campus</option>
+                            {% for campus in campuses %}
+                            <option value="{{ campus.slug }}" data-lat="{{ campus.latitude|stringformat:'s' }}"
+                                    data-lng="{{ campus.longitude|stringformat:'s' }}" data-note="{{ campus.coverage_note }}">{{ campus.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" id="locate-button" class="icon-btn" title="Use my location">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-locate"></use></svg>
+                            <span class="visually-hidden">Use my location</span>
+                        </button>
+                        <button type="button" id="choose-location" class="icon-btn" aria-pressed="false" title="Pick on map">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg>
+                            <span id="choose-label" class="visually-hidden">Pick on map</span>
+                        </button>
+                    </div>
+                    {# Shown once a starting point is set. The search bar's buttons say how to set one. #}
+                    <div id="location-status" class="location-status" hidden>
+                        <p id="location-text" class="mb-0"></p>
+                        <button type="button" id="clear-location" class="btn btn-link btn-sm p-0">Clear</button>
+                    </div>
+                    <p id="campus-note" class="coverage-note" hidden></p>
+                    <p id="location-error" class="location-error" role="alert" hidden></p>
+                </section>
+
+                <form id="search-form" aria-label="Filters">
+                    <div class="chip-scroller">
+                        <fieldset class="chip-group">
+                            <legend class="visually-hidden">Type</legend>
+                            <input class="btn-check" type="checkbox" name="type" value="library" id="type-library" checked>
+                            <label class="btn chip" for="type-library">Libraries</label>
+                            <input class="btn-check" type="checkbox" name="type" value="cafe" id="type-cafe" checked>
+                            <label class="btn chip" for="type-cafe">Cafés</label>
+                        </fieldset>
+                        <fieldset class="chip-group" aria-describedby="open-now-help">
+                            <legend class="visually-hidden">Opening hours</legend>
+                            <input class="btn-check" type="checkbox" name="open_now" value="true" id="open-now">
+                            <label class="btn chip" for="open-now">Open now</label>
+                        </fieldset>
+                        <fieldset class="chip-group">
+                            <legend class="visually-hidden">Distance</legend>
+                            {% for radius in radius_choices %}
+                            <input type="radio" class="btn-check" name="radius" value="{{ radius }}" id="radius-{{ radius }}"{% if radius == 1000 %} checked{% endif %}>
+                            <label class="btn chip" for="radius-{{ radius }}">{% if radius < 1000 %}{{ radius }} m{% else %}{% widthratio radius 1000 1 %} km{% endif %}</label>
+                            {% endfor %}
+                        </fieldset>
+                    </div>
+
+                    <details id="filters-details" class="more-filters">
+                        <summary class="more-filters-summary">More filters <span id="filter-summary" class="filter-summary"></span></summary>
+                        <div class="filters-body">
+                            <fieldset class="filter-group">
+                                <legend class="filter-legend">Results shown</legend>
+                                <div class="chip-row">
+                                    {% for size in result_size_choices %}
+                                    <input type="radio" class="btn-check" name="result-size" value="{{ size }}" id="result-size-{{ size }}"{% if forloop.first %} checked{% endif %}>
+                                    <label class="btn chip" for="result-size-{{ size }}">{{ size }}</label>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="filter-group" aria-describedby="facility-help">
+                                <legend class="filter-legend">Café facilities</legend>
+                                <div class="chip-row">
+                                    {% for facility in facility_filters %}
+                                    {# Café counts come from the database when the page loads. A facility that no café confirms is disabled. #}
+                                    <input class="btn-check" type="checkbox" name="facility" value="{{ facility.field }}"
+                                           id="facility-{{ facility.field }}"{% if facility.confirmed == 0 %} disabled{% endif %}>
+                                    <label class="btn chip" for="facility-{{ facility.field }}">
+                                        {{ facility.label }}
+                                        {% if facility.confirmed == 0 %}<span class="chip-count">(no confirmed records yet)</span>
+                                        {% elif facility.confirmed %}<span class="chip-count">({{ facility.confirmed }} confirmed)</span>{% endif %}
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                                <p id="facility-help" class="filter-help">
+                                    Only cafés whose source confirms a facility are shown. Unknown is never treated as yes.
+                                    These filters do not affect libraries. Seating is not live availability.
+                                </p>
+                            </fieldset>
+
+                            <p id="open-now-help" class="filter-help mb-2">
+                                Open now hides places that are closed right now. Places whose hours are not recorded
+                                stay on the map, marked "Hours unknown". Public holidays are not taken into account.
+                            </p>
+                            <button type="button" id="reset-filters" class="btn btn-link btn-sm p-0">Reset filters</button>
+                        </div>
+                    </details>
+                </form>
+            </div>
+
+            {# Study sessions are a main feature, so the way in sits above the results. #}
+            <a class="friends-card" href="{% url 'social:sessions' %}">
+                <span class="friends-card-icon" aria-hidden="true"><svg class="icon"><use href="#icon-people"></use></svg></span>
+                <span class="friends-card-text">
+                    <span class="friends-card-title">Study with friends</span>
+                    <span class="friends-card-body">Start a session and StudySmart suggests the place that is fairest for everyone to reach.</span>
+                </span>
+            </a>
+
+            <section class="panel-results" aria-labelledby="results-heading">
+                <h2 id="results-heading" class="results-heading">Nearby study spaces</h2>
+                {# One live region. The area line is inside it, so a screen reader announces both. #}
+                <p id="results-summary" class="results-summary" role="status" aria-live="polite">
+                    <span id="results-summary-text">Choose a starting point to see the nearest study spaces.</span>
+                    <span id="results-areas" class="results-areas" hidden></span>
+                </p>
+                <ol id="results-list" class="result-list"></ol>
+                <div id="results-actions" class="results-actions" hidden>
+                    <button type="button" id="widen-radius" class="btn btn-sm btn-primary">Search a wider area</button>
+                    <button type="button" id="show-nearest" class="btn btn-sm btn-outline-primary">Show nearest match</button>
+                </div>
+
+                <p class="panel-footer">
+                    Libraries: Dublin City Council (CC BY). Cafés and campuses: © OpenStreetMap contributors (ODbL).
+                    <a href="{% url 'spaces:about' %}#about-data">About the data and counts per area</a>
+                </p>
+            </section>
+        </div>
     </main>
+
+    {% include "spaces/includes/tab_bar.html" %}
 </body>
 </html>

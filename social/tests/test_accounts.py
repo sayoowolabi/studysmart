@@ -118,3 +118,27 @@ class DeleteAccountTests(TestCase):
         response = self.client.post(reverse("social:delete"), {"password": PASSWORD})
         self.assertEqual(response.status_code, 403)
         self.assertTrue(User.objects.filter(pk=admin.pk).exists())
+
+
+class NavigationTests(TestCase):
+    """The way into study sessions is on the map page for everyone, and the page itself needs an account."""
+
+    sessions_url = reverse("social:sessions")
+
+    def test_the_map_links_to_study_sessions_when_logged_out(self):
+        response = self.client.get(reverse("spaces:home"))
+        # The header button, the card above the results and the phone tab.
+        self.assertContains(response, f'href="{self.sessions_url}"', count=3)
+        self.assertContains(response, "Log in")
+
+    def test_visitors_are_sent_to_login_and_then_back(self):
+        response = self.client.get(self.sessions_url)
+        self.assertRedirects(response, f"{reverse('social:login')}?next={self.sessions_url}")
+
+    def test_logged_in_users_see_the_sessions_page_and_their_account_link(self):
+        user = User.objects.create_user("aoife", password=PASSWORD)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(self.sessions_url).status_code, 200)
+        response = self.client.get(reverse("spaces:home"))
+        self.assertContains(response, "Your account, aoife")
+        self.assertNotContains(response, f'href="{reverse("social:login")}"')

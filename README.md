@@ -29,18 +29,19 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 **Map and search**
 
 - Interactive Leaflet map of **24 libraries** (Dublin City Council open data) and **633 cafés** (OpenStreetMap) in the Dublin City Council area. Libraries and cafés have different marker shapes and colours.
-- Three ways to choose a starting point: a **university campus** (eight campuses, coordinates taken from OpenStreetMap), **"Use my location"** (browser geolocation) or **"Pick on map"** (tap a point or a study-space marker).
+- **Map-first layout**, like a phone map app: the map fills the screen. On tablets and desktops the search and results float in a panel on the left. On phones they sit in a **bottom sheet** that can be raised or lowered (tap or drag the handle), with a **tab bar** for Map, Sessions, Friends and Account.
+- Three ways to choose a starting point from one search bar: a **university campus** (eight campuses, coordinates taken from OpenStreetMap), **"Use my location"** (browser geolocation) or **"Pick on map"** (tap a point or a study-space marker).
 - Automatic search: the **10 nearest matches** (or 25 or 50, chosen under *Results shown*) appear as numbered result cards linked to numbered map markers. Clicking a card or a marker highlights both. The summary states the total, for example "Showing 10 of 250 nearby study spaces (within 1.0 km)", and a line below names the areas involved, for example "You're in South East; this search also reaches Central."
-- Filters: distance (500 m – 5 km), number of results, type (libraries, cafés) and, under *Filter cafés*, **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
+- Filters: type (libraries, cafés), *Open now* and distance (500 m – 5 km) as a row of chips, and under *More filters* the number of results and **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
 - **Opening hours and an Open now filter**: cards and popups say "Open until 18:00", "Closes soon", "Closed · opens Tue 09:00" or "Hours unknown", worked out in Dublin time. *Open now* hides places known to be closed and keeps places whose hours are unknown. Café hours come from OpenStreetMap. Library hours come from OpenStreetMap's own library records, matched to the council's libraries by PostGIS (22 of 24 matched, 14 with readable hours on 29 November 2026).
 - Fallbacks when nothing is within the radius: *Search a wider area* and *Show nearest match*.
 - Popups with address, distance and indoor seating, outdoor seating and Wi-Fi as Yes / No / **Unknown**, plus source and licence. Libraries show no facility list, because the library dataset records none.
-- Optional administrative-area boundary overlay and a table of **library and café counts per area**.
+- Optional administrative-area boundary overlay, and a table of **library and café counts per area** on the About page.
 - An **About** page (linked from the header) explaining who StudySmart is for, how to use it and where its data comes from.
 - **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
 - **User accounts** with a username and password only (no email or profile), using Django's own authentication. Searching the map needs no account. Users can delete their account from the account page, and repeated failed logins are blocked for 15 minutes.
 - **Friends**: search for someone by their whole username, send a request, and accept or reject requests. There is no list of users.
-- **Study sessions** (API only so far): friends share their locations, and PostGIS suggests the fairest place to meet. Exact locations stay hidden unless their owner shows them.
+- **Study sessions** (API only so far): friends share their locations, and PostGIS suggests the fairest place to meet. Exact locations stay hidden unless their owner shows them. The map page links to them from a *Study with friends* button in the header, a card above the results and the Sessions tab on phones.
 - Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
 
 **Spatial operations (PostGIS, via GeoDjango)**
@@ -63,7 +64,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 
 | Desktop | Phone |
 | --- | --- |
-| ![StudySmart on a desktop browser: search panel on the left, numbered results on the map](docs/screenshots/desktop-1.png) ![StudySmart on a desktop browser: search panel on the left, numbered results on the map](docs/screenshots/desktop-2.png) ![StudySmart on a desktop browser: search panel on the left, numbered results on the map](docs/screenshots/desktop-3.png) | ![StudySmart on a phone: controls, map and result cards stacked](docs/screenshots/mobile-1.png) ![StudySmart on a phone: controls, map and result cards stacked](docs/screenshots/mobile-2.png) ![StudySmart on a phone: controls, map and result cards stacked](docs/screenshots/mobile-3.png)|
+| ![StudySmart on a desktop browser: full-screen map with a floating search panel on the left and numbered results from Trinity College Dublin](docs/screenshots/desktop-map.png) | ![StudySmart on a phone: full-screen map with the search bar and filter chips in a bottom sheet, and the tab bar](docs/screenshots/phone-map.png) ![StudySmart on a phone after a search: the bottom sheet raised to half height above numbered results on the map](docs/screenshots/phone-results.png) |
 
 ## Technology stack
 
@@ -226,8 +227,8 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 93 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 62 checks | `node frontend-tests/map-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 96 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 66 checks | `node frontend-tests/map-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
 [GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.

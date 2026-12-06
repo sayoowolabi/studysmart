@@ -4,8 +4,8 @@ StudySmart has two automated suites, both run in continuous integration:
 
 | Suite | Location | Size | Runs against |
 | --- | --- | --- | --- |
-| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 93 tests | A separate PostGIS test database created and removed by Django |
-| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 62 checks | The running site with the committed data imported, in headless Chrome or Edge |
+| Django tests | [spaces/tests/](../spaces/tests/), [social/tests/](../social/tests/) | 96 tests | A separate PostGIS test database created and removed by Django |
+| Browser tests | [frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) | 66 checks | The running site with the committed data imported, in headless Chrome or Edge |
 
 ## Running the tests
 
@@ -37,7 +37,7 @@ The Django test database is separate from the application database and is delete
 | [test_opening_hours.py](../spaces/tests/test_opening_hours.py) | 5 | Hours past midnight; unreadable hours stay **unknown**; Dublin summer time; `open_now` leaves out only spaces known to be closed; locked hours survive an import |
 | [test_pwa.py](../spaces/tests/test_pwa.py) | 2 | The service worker never handles `/api/`, `/admin/` or `/accounts/`; every file it caches exists |
 | [test_sync.py](../spaces/tests/test_sync.py) | 5 | With faked API answers: a second sync changes nothing; a changed licence or an incomplete answer **keeps the old data**; tests cannot reach the internet; *Refresh now* needs a superuser, a POST and a CSRF token |
-| [social/tests/test_accounts.py](../social/tests/test_accounts.py) | 11 | Sign-up, duplicate usernames and weak passwords; login; ordinary users cannot change the API; the **failed-login limit** blocks the attacker but not the owner elsewhere; account deletion needs login and the right password, and staff cannot delete themselves there |
+| [social/tests/test_accounts.py](../social/tests/test_accounts.py) | 14 | Sign-up, duplicate usernames and weak passwords; login; ordinary users cannot change the API; the **failed-login limit** blocks the attacker but not the owner elsewhere; account deletion needs login and the right password, and staff cannot delete themselves there; the map links to study sessions three times for everyone, and the sessions page sends visitors to log in and back |
 | [social/tests/test_friends.py](../social/tests/test_friends.py) | 10 | **Friends**: login needed everywhere; search by whole username only; unknown names; sender and receiver see different options; repeat, reverse and self requests refused, also by the **database**; only the receiver can accept; rejecting deletes the request; other people cannot see or delete it; deleting an account deletes its friends and requests |
 | [social/tests/test_sessions.py](../social/tests/test_sessions.py) | 12 | **Study sessions**: known answer on fixed points; one person; both tie rules; 2 km, 5 km and nothing found; open now; hidden and shown exact locations; taking a location back; invalid locations; friends only; 403 for outsiders; expiry and deletion |
 
@@ -45,7 +45,7 @@ The Django test database is separate from the application database and is delete
 
 ## Browser tests
 
-[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 62 checks cover:
+[frontend-tests/map-ui.test.mjs](../frontend-tests/map-ui.test.mjs) drives a headless Chromium-based browser through the Chrome DevTools Protocol, using only Node's built-in `WebSocket` (no npm packages). Expected values are fetched from the running API, so the checks follow the imported data. The 66 checks cover:
 
 - **Nginx** serving static files with cache headers, each security header sent once, and the admin's referrer policy for map tiles;
 - the all-spaces map, the self-hosted font, one `h1` and one live region;
@@ -54,12 +54,12 @@ The Django test database is separate from the application database and is delete
 - card click and marker click highlighting each other; overlapping markers stacked nearest on top;
 - filters and *Reset filters*; the UCD empty state with *Show nearest match* and *Search a wider area*; no type selected;
 - geolocation granted, denied and unavailable (emulated);
-- the header link to the About page and back, with no sideways scrolling at phone width;
+- the header link to the About page, its table of study spaces per area, and the Map tab back, with no sideways scrolling at phone width;
 - *Pick on map* with a marker and with a map point;
 - rapid campus changes (superseded requests cancelled; the last one wins);
 - a simulated HTTP 500 and recovery;
 - the line naming the areas a search reaches: inside and outside the council area, absent from the nearest view, and a failed request leaving the search working;
-- desktop, tablet (768 px) and phone (390 px) layouts with no sideways scrolling, collapsed filters and the map on the first screen, and a card click scrolling the map into view;
+- desktop and tablet (768 px): the panel floating over the left of a full-width map, no tab bar, and no result marker hidden under the panel; phone (390 px): the bottom sheet starting low with the search bar on screen, the tab bar with its Sessions tab, results raising the sheet to half height, a result tap lowering it so the popup shows above it, the handle raising it again, and *Pick on map* lowering it; *More filters* closed on load at every size;
 - **Progressive Web App**: the browser's own installability check (`Page.getInstallabilityErrors`) reports no problems; a hidden install button is not shown; the service worker controls the page; pages and static files are cached but never `/api/` or `/admin/`;
 - every result card showing an opening-hours line, and *Open now* running the search again with the same results as the API;
 - the "Study spaces updated … ago" line matching `/api/sync-status/` (hidden when there has been no live sync), and a faked sync 3 hours ago reading "Study spaces updated 3 hours ago";
@@ -112,6 +112,7 @@ One later failure has **no confirmed cause**. On 2026-11-02, "tablet: card click
 | 2026-12-02 | Branch `feature/28-user-accounts` (#28), development environment | 276 tests passed in random order and 62 of 62 browser checks through Nginx. The Django suite was then cut to the 71 most important tests, which passed in random order. The figures in the older rows are from before the cut |
 | 2026-12-02 | Branch `feature/29-friends` (#29), development environment | 81 tests passed in random order; 62 of 62 browser checks through Nginx. Friends page checked by script in headless Edge with two temporary accounts (search, unknown name, send, reject, send again, accept, remove), with no sideways scrolling at phone width |
 | 2026-12-03 | Branch `feature/30-study-sessions` (#30, back end), development environment | 93 tests passed in random order (seed 8373200173). Removing the total-distance tie rule made its test fail, as it should. Browser checks not run, as there is no new page yet |
+| 2026-12-05 | Branch `feature/41-app-redesign` (#41), development environment | 96 tests passed in random order (seed 4215159764); `makemigrations --check`: no changes. Browser checks: 65 of 66 in each of the last two runs, a different check failing each time (*rapid campus changes* once, *all-spaces view* once). Both waited past the test's 15-second limit for the API: on this machine that day, loading all 660 spaces took 6 to 20 seconds in the browser and 2 to 4 seconds with `curl`. A separate script that waited longer counted 660 of 660 markers every time. The API was not changed. To be re-run in CI before merging |
 
 ## What is not automated
 

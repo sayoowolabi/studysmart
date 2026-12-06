@@ -7,32 +7,22 @@
     {% include "spaces/includes/head_assets.html" %}
     <link rel="stylesheet" href="{% static 'spaces/css/map.css' %}">
     <script type="module" src="{% static 'spaces/js/pwa.js' %}"></script>
+    <script type="module" src="{% static 'spaces/js/about.js' %}"></script>
 </head>
-<body class="about-page" data-sw-url="{% url 'spaces:service-worker' %}">
-    <header class="app-header">
-        <a class="brand" href="{% url 'spaces:home' %}"><img class="brand-mark" src="{% static 'spaces/icons/icon.svg' %}" alt="" width="32" height="32">StudySmart</a>
-        <span class="brand-tagline">Find a library or café to study in Dublin</span>
-        <nav class="app-nav" aria-label="Site">
-            <!-- Hidden until the browser says StudySmart can be installed (see pwa.js). -->
-            <button type="button" id="install-button" class="nav-pill" hidden>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5l5-5 M5 20h14"/></svg>Install app
-            </button>
-            <a class="nav-pill" href="{% url 'spaces:home' %}">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5 M11 6l-6 6l6 6"/></svg>Back to the map
-            </a>
-            {% include "social/includes/account_nav.html" %}
-        </nav>
-    </header>
+<body data-sw-url="{% url 'spaces:service-worker' %}">
+    {% include "spaces/includes/icons.html" %}
+    {% include "spaces/includes/app_header.html" %}
 
-    <main class="about-content">
+    <main class="page-main">
+    <div class="page-content">
         <h1>About StudySmart</h1>
-        <p class="about-lead">
+        <p class="page-lead">
             StudySmart helps you find somewhere to study in Dublin. It shows public libraries and cafés
             on a map, finds the ones nearest to you, and lets you filter cafés by facilities their
             source data confirms.
         </p>
 
-        <section class="step" aria-labelledby="about-audience">
+        <section class="page-section" aria-labelledby="about-audience">
             <h2 id="about-audience">Who it's for</h2>
             <p>
                 University students in Dublin looking for a quiet library desk or a café to work from
@@ -44,35 +34,35 @@
             </p>
         </section>
 
-        <section class="step" aria-labelledby="about-howto">
+        <section class="page-section" aria-labelledby="about-howto">
             <h2 id="about-howto">How to use it</h2>
-            <ol class="about-steps">
+            <ol class="page-steps">
                 <li>
                     <strong>Choose a starting point.</strong> Pick your university campus, press
-                    <em>Use my location</em>, or press <em>Pick on map</em> and tap anywhere on the map.
+                    the <em>Use my location</em> button, or the <em>Pick on map</em> pin and tap anywhere on the map.
                 </li>
                 <li>
                     <strong>Adjust the filters.</strong> Choose a distance
                     ({% with first=radius_choices|first last=radius_choices|last %}{% if first < 1000 %}{{ first }} m{% else %}{% widthratio first 1000 1 %} km{% endif %}
                     to {% if last < 1000 %}{{ last }} m{% else %}{% widthratio last 1000 1 %} km{% endif %}{% endwith %}),
                     how many results to list ({{ result_size_choices|join:", " }}), and whether to show
-                    libraries, cafés or both. Under <em>Filter cafés</em> you can ask for cafés with confirmed
+                    libraries, cafés or both. Under <em>More filters</em> you can ask for cafés with confirmed
                     indoor seating or Wi-Fi; these filters never hide libraries.
                 </li>
                 <li>
                     <strong>Browse the results.</strong> The nearest matches appear as numbered cards that
-                    match the numbered map markers. Select a card or a marker to see the address, distance,
+                    match the numbered map markers. Select a result or a marker to see the address, distance,
                     facilities and where the information came from.
                 </li>
             </ol>
             <p class="mb-0">
                 If nothing is close enough, use <em>Search a wider area</em> or <em>Show nearest match</em>.
-                The layers button on the map shows area boundaries, and <em>About the data</em> under the
-                results lists how many libraries and cafés each area has.
+                The layers button on the map shows area boundaries, and the table below lists how many
+                libraries and cafés each area has.
             </p>
         </section>
 
-        <section class="step" aria-labelledby="about-install">
+        <section class="page-section" aria-labelledby="about-install">
             <h2 id="about-install">Install StudySmart</h2>
             <p>
                 You can add StudySmart to your home screen and open it like an app. It then opens even
@@ -87,7 +77,7 @@
             </ul>
         </section>
 
-        <section class="step" aria-labelledby="about-data">
+        <section class="page-section" aria-labelledby="about-data">
             <h2 id="about-data">About the information</h2>
             <ul class="mb-0">
                 <li>
@@ -107,8 +97,29 @@
                 </li>
             </ul>
         </section>
+        <section class="page-section" aria-labelledby="areas-heading">
+            <h2 id="areas-heading">Study spaces by area</h2>
+            <p class="filter-help mt-0 mb-2">
+                Counts for the whole dataset, worked out by PostGIS. Searches and filters on the map do not change them.
+            </p>
+            <p id="area-status" class="small" data-coverage-url="{% url 'spaces:area-coverage' %}">Loading area counts…</p>
+            <table id="area-table" class="table table-sm area-table" aria-labelledby="areas-heading" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Area</th>
+                        <th scope="col" class="text-end">Libraries</th>
+                        <th scope="col" class="text-end">Cafés</th>
+                        <th scope="col" class="text-end">Total</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
 
         <p><a class="btn btn-primary" href="{% url 'spaces:home' %}">Open the map</a></p>
+    </div>
     </main>
+
+    {% include "spaces/includes/tab_bar.html" %}
 </body>
 </html>

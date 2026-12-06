@@ -112,7 +112,7 @@ def manifest(request):
         "start_url": reverse("spaces:home"),
         "scope": "/",
         "display": "standalone",
-        "background_color": "#faf7f2",
+        "background_color": "#f4f3f8",
         "theme_color": "#5a54d6",
         "icons": [
             {"src": static("spaces/icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},

@@ -1,16 +1,14 @@
-{# Account links for the header. On phones only one shows, to keep the header on one line (see .nav-pill-wide in map.css). #}
+{# Account links in the header. They only show on wider screens. On phones the tab bar has them (spaces/includes/tab_bar.html). #}
+{% with current=request.resolver_match.url_name %}
+<a class="nav-cta desktop-only" href="{% url 'social:sessions' %}"{% if current == "sessions" %} aria-current="page"{% endif %}>
+    <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>Study with friends
+</a>
 {% if user.is_authenticated %}
-<a class="nav-pill nav-pill-wide" href="{% url 'social:friends' %}">Friends</a>
-<a class="nav-pill" href="{% url 'social:account' %}" aria-label="Your account, {{ user.get_username }}">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8Z M4 21a8 8 0 0 1 16 0"/></svg>{{ user.get_username }}
-</a>
-<form class="nav-form nav-pill-wide" method="post" action="{% url 'social:logout' %}">
-    {% csrf_token %}
-    <button type="submit" class="nav-pill">Log out</button>
-</form>
+<a class="nav-link-btn desktop-only" href="{% url 'social:friends' %}"{% if current == "friends" %} aria-current="page"{% endif %}>Friends</a>
+<a class="nav-avatar desktop-only" href="{% url 'social:account' %}" title="Your account"
+   aria-label="Your account, {{ user.get_username }}">{{ user.get_username|first|upper }}</a>
 {% else %}
-<a class="nav-pill" href="{% url 'social:login' %}">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8Z M4 21a8 8 0 0 1 16 0"/></svg>Log in
-</a>
-<a class="nav-pill nav-pill-wide" href="{% url 'social:signup' %}">Sign up</a>
+<a class="nav-link-btn desktop-only" href="{% url 'social:login' %}"{% if current == "login" %} aria-current="page"{% endif %}>Log in</a>
+<a class="nav-link-btn desktop-only" href="{% url 'social:signup' %}"{% if current == "signup" %} aria-current="page"{% endif %}>Sign up</a>
 {% endif %}
+{% endwith %}

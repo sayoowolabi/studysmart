@@ -10,7 +10,7 @@
      data-search-url="{% url 'friends:friend-search' %}">
     {% csrf_token %}
 
-    <section class="step account-card" aria-labelledby="search-title">
+    <section class="page-section" aria-labelledby="search-title">
         <h2 id="search-title">Find someone</h2>
         <form id="friend-search" role="search">
             <label class="form-label" for="friend-username">Their whole username</label>
@@ -24,17 +24,17 @@
         <div id="friend-result" class="friend-result" aria-live="polite"></div>
     </section>
 
-    <section class="step account-card" aria-labelledby="received-title">
+    <section class="page-section" aria-labelledby="received-title">
         <h2 id="received-title">Requests for you</h2>
         <ul id="list-received" class="friend-list" data-empty="No requests waiting."></ul>
     </section>
 
-    <section class="step account-card" aria-labelledby="friends-title">
+    <section class="page-section" aria-labelledby="friends-title">
         <h2 id="friends-title">Your friends</h2>
         <ul id="list-friends" class="friend-list" data-empty="No friends yet. Search for one above."></ul>
     </section>
 
-    <section class="step account-card" aria-labelledby="sent-title">
+    <section class="page-section" aria-labelledby="sent-title">
         <h2 id="sent-title">Requests you sent</h2>
         <ul id="list-sent" class="friend-list" data-empty="No requests sent."></ul>
     </section>
