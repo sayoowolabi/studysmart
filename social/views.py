@@ -62,8 +62,14 @@ def friends(request):
 
 @login_required
 def sessions(request):
-    # The page is only a shell. The study session screen is built in issue #30.
+    # The page is only a shell. Its script loads the sessions and friends from the API.
     return render(request, "social/sessions.html")
+
+
+@login_required
+def session(request, pk):
+    # Also only a shell. The API decides who may see the session, so a non-member gets the page but no data.
+    return render(request, "social/session.html", {"session_id": pk})
 
 
 @login_required

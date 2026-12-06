@@ -77,6 +77,14 @@ jobs:
           SCREENSHOT_DIR: browser-screenshots
         run: node frontend-tests/map-ui.test.mjs
 
+      # Makes two temporary accounts, which it deletes at the end.
+      - name: Study session browser tests (headless Chrome)
+        env:
+          STUDYSMART_URL: http://localhost:8000
+          BLOCK_MAP_TILES: "1"
+          SCREENSHOT_DIR: browser-screenshots
+        run: node frontend-tests/session-ui.test.mjs
+
       - name: Keep browser screenshots on failure
         if: failure()
         uses: actions/upload-artifact@v4

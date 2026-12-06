@@ -5,7 +5,7 @@
         <svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg>Map
     </a>
     {# Logged-out visitors are sent to the login page first, then straight back here. #}
-    <a class="tab" href="{% url 'social:sessions' %}"{% if current == "sessions" %} aria-current="page"{% endif %}>
+    <a class="tab" href="{% url 'social:sessions' %}"{% if current == "sessions" or current == "session" %} aria-current="page"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#icon-people"></use></svg>Sessions
     </a>
     <a class="tab" href="{% url 'social:friends' %}"{% if current == "friends" %} aria-current="page"{% endif %}>

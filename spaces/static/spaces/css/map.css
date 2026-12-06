@@ -1144,3 +1144,84 @@ body > main {
     margin-bottom: 0.5rem;
     font-size: 0.875rem;
 }
+
+/* ---------- Study sessions ---------- */
+/* Friends to invite on the sessions page. */
+.choice-list {
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.choice-list .form-check {
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+}
+
+/* The session page's panel uses the map page layout. */
+.session-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.session-meta {
+    margin: 0.1rem 0 0.5rem;
+    color: var(--ss-text-muted);
+    font-size: 0.8125rem;
+}
+
+.session-status {
+    margin: 0 0 0.75rem;
+    font-weight: 700;
+}
+
+.share-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.share-buttons .icon {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: -0.15em;
+}
+
+.session-suggestion:not([hidden]) {
+    display: block;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    border-radius: 12px;
+    background: var(--ss-accent-soft);
+}
+
+.session-place {
+    margin: 0;
+    font-weight: 800;
+}
+
+/* People on the session map: a round dot with their initial. You are the brand colour, friends the deep indigo. */
+.member-marker {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--ss-accent-deep);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font: 800 13px/1 var(--ss-font);
+}
+
+.member-marker--you,
+.person-initial--you {
+    background: var(--ss-accent);
+}
+
+/* The session page has no legend, so its messages can sit higher on phones. */
+@media (max-width: 767.98px) {
+    #session-app .map-messages { top: 0.75rem; }
+}

@@ -1,0 +1,90 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Study session · StudySmart</title>
+    {% include "spaces/includes/head_assets.html" %}
+    <link rel="stylesheet" href="{% static 'spaces/vendor/leaflet/leaflet.css' %}">
+    <link rel="stylesheet" href="{% static 'spaces/css/map.css' %}">
+    <script src="{% static 'spaces/vendor/leaflet/leaflet.js' %}" defer></script>
+    <script type="module" src="{% static 'social/js/session.js' %}"></script>
+</head>
+<body class="app">
+    {% include "spaces/includes/icons.html" %}
+    {% include "spaces/includes/app_header.html" %}
+
+    {# The same layout as the map page: the map fills the screen and the panel floats over it, or is a bottom sheet on phones. #}
+    <main class="app-layout" id="session-app"
+          data-session-url="{% url 'sessions:session-detail' session_id %}"
+          data-location-url="{% url 'sessions:session-location' session_id %}">
+        {% csrf_token %}
+        <div class="map-wrapper">
+            <div id="map" class="map" role="region" aria-label="Map of the study session"></div>
+            <div class="map-messages">
+                <div id="choose-banner" class="alert alert-primary choose-banner" hidden>
+                    <span>Tap the map where you are.</span>
+                    <button type="button" id="cancel-choosing" class="btn btn-sm btn-light">Cancel</button>
+                </div>
+                <noscript><div class="alert alert-warning">The session map needs JavaScript to be enabled.</div></noscript>
+            </div>
+        </div>
+
+        <div id="panel" class="panel" data-sheet="half">
+            <button type="button" id="sheet-handle" class="sheet-handle" aria-controls="panel" aria-expanded="true"
+                    data-contents="the session">
+                <span class="visually-hidden">Show more of the session</span>
+            </button>
+
+            <div class="panel-controls">
+                <h1 class="session-title">Study session</h1>
+                <p id="session-meta" class="session-meta"></p>
+                {# One live region for the state, so a screen reader hears when a place is suggested. #}
+                <p id="session-status" class="session-status" role="status" aria-live="polite">Loading the session…</p>
+
+                <div id="share-controls" class="share-controls" hidden>
+                    <div class="share-buttons">
+                        <button type="button" id="share-location" class="btn btn-primary btn-sm">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-locate"></use></svg>
+                            Share my location
+                        </button>
+                        <button type="button" id="choose-location" class="btn btn-outline-primary btn-sm" aria-pressed="false">
+                            <svg class="icon" aria-hidden="true"><use href="#icon-pin"></use></svg>
+                            <span id="choose-label">Pick on map</span>
+                        </button>
+                        <button type="button" id="stop-sharing" class="btn btn-link btn-sm" hidden>Stop sharing</button>
+                    </div>
+                    {# Unticked every time the page loads. The API also treats a missing value as "hide". #}
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="show-exact">
+                        <label class="form-check-label" for="show-exact">Let friends see my exact spot</label>
+                    </div>
+                    <p id="share-error" class="location-error" role="alert" hidden></p>
+                </div>
+            </div>
+
+            <div class="panel-results">
+                <section id="suggestion" class="session-suggestion" aria-labelledby="suggestion-title" hidden>
+                    <h2 id="suggestion-title" class="results-heading">Suggested place</h2>
+                    <p id="suggestion-name" class="session-place"></p>
+                    <p id="suggestion-address" class="person-note mb-0"></p>
+                </section>
+
+                <section aria-labelledby="members-title">
+                    <h2 id="members-title" class="results-heading">People</h2>
+                    <ul id="member-list" class="friend-list"></ul>
+                </section>
+
+                <p class="panel-footer">
+                    Your location is only sent when you tap Share or pick a point, and only the people in this session see it.
+                    Unless you tick "exact spot", they only see your walking time. Walking times are rough straight-line estimates.
+                    Everything is deleted when the session ends.
+                    <a href="{% url 'social:sessions' %}">All your sessions</a>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    {% include "spaces/includes/tab_bar.html" %}
+</body>
+</html>

@@ -41,7 +41,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 - **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
 - **User accounts** with a username and password only (no email or profile), using Django's own authentication. Searching the map needs no account. Users can delete their account from the account page, and repeated failed logins are blocked for 15 minutes.
 - **Friends**: search for someone by their whole username, send a request, and accept or reject requests. There is no list of users.
-- **Study sessions** (API only so far): friends share their locations, and PostGIS suggests the fairest place to meet. Exact locations stay hidden unless their owner shows them. The map page links to them from a *Study with friends* button in the header, a card above the results and the Sessions tab on phones.
+- **Study sessions**: start a session with up to 7 friends from `/accounts/sessions/`. On the session's map page each person taps *Share my location* (or picks their spot on the map), and PostGIS suggests the place where the longest walk is shortest, with straight lines and rough walking times. Exact locations stay hidden unless their owner ticks *Let friends see my exact spot*. The page refreshes every 20 seconds while it is visible, and sessions end after 3 hours ([screenshot](docs/screenshots/session-desktop.png)). The map page links to them from a *Study with friends* button in the header, a card above the results and the Sessions tab on phones.
 - Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
 
 **Spatial operations (PostGIS, via GeoDjango)**
@@ -65,6 +65,7 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 | Desktop | Phone |
 | --- | --- |
 | ![StudySmart on a desktop browser: full-screen map with a floating search panel on the left and numbered results from Trinity College Dublin](docs/screenshots/desktop-map.png) | ![StudySmart on a phone: full-screen map with the search bar and filter chips in a bottom sheet, and the tab bar](docs/screenshots/phone-map.png) ![StudySmart on a phone after a search: the bottom sheet raised to half height above numbered results on the map](docs/screenshots/phone-results.png) |
+| ![A study session on a desktop browser: two people's dots joined by dashed lines to the suggested café, with the walking time for each person in the panel](docs/screenshots/session-desktop.png) | ![A study session on a phone: the map with both people and the suggested café above the session sheet and the tab bar](docs/screenshots/session-phone.png) |
 
 ## Technology stack
 
@@ -227,8 +228,9 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 96 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 99 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
 | Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 66 checks | `node frontend-tests/map-ui.test.mjs` |
+| Browser tests of the study session pages (same needs; makes two temporary accounts and deletes them) | 27 checks | `node frontend-tests/session-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
 [GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.
@@ -285,6 +287,7 @@ The data is synced from these sources' live APIs (`sync_sources`), and each reco
 - Choosing an arbitrary map point needs a pointer or touch; keyboard users can choose a campus, their location or a marker.
 - Accounts have no password change or reset, because no email address is stored. An administrator can set a new password in the admin.
 - Geolocation needs a secure origin, so it works on `localhost` but not when the site is opened from another device over plain HTTP.
+- Study sessions: nobody can leave or end a session early, or invite more people after it starts. Other members' changes appear within 20 seconds, not instantly. Walking times are straight-line estimates. In *Pick on map* mode, tapping a marker does nothing; tap the map beside it.
 - Rate limits are counted per client address, so several people behind one shared network address (for example campus Wi-Fi) share one limit of 300 requests per minute.
 - Offline, the map has no background: OpenStreetMap tiles are not cached, because the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow bulk or offline caching. New searches need a connection, because PostGIS on the server does the spatial work. Only the last search with results is kept, and it is kept in that browser only.
 - The service worker and installing the app need HTTPS or `localhost`; from another device over plain HTTP the site works as a normal web page.
