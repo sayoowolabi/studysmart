@@ -3,6 +3,8 @@
  * 1. Registers the service worker (spaces/templates/spaces/sw.js) that lets StudySmart open offline.
  *    Browsers only allow service workers on HTTPS or on localhost. Anywhere else the site
  *    still works as a normal web page.
+ *    When a new version takes over a page that an older version controlled, the page reloads
+ *    once, so it does not keep running yesterday's CSS and JavaScript.
  * 2. Shows the "Install app" button when the browser says StudySmart can be installed.
  *    Chrome and Edge announce this with a beforeinstallprompt event. Safari on iPhone never
  *    does, so the About page explains how to add StudySmart to the home screen there.
@@ -10,6 +12,15 @@
 const serviceWorkerUrl = document.body.dataset.swUrl;
 
 if ("serviceWorker" in navigator && serviceWorkerUrl) {
+    // On a first visit nothing controls the page yet, so the first install never causes a reload.
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false; // Stops a reload loop if versions change quickly.
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController && !reloaded) {
+            reloaded = true;
+            window.location.reload();
+        }
+    });
     // After the page has loaded, so caching the app shell never slows the first visit.
     window.addEventListener("load", () => {
         navigator.serviceWorker.register(serviceWorkerUrl).catch((error) => {

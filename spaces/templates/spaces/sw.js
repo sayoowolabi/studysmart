@@ -18,10 +18,11 @@ const STATIC_PREFIX = {{ static_prefix|safe }};
 const NEVER_HANDLED = ["/api/", "/admin/", "/accounts/"];
 
 // On install, download the whole app shell. If any file fails, this version is not installed.
+// cache: "reload" skips the browser's own HTTP cache, so a new version never stores an old copy of a file.
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(PRECACHE_URLS))
+            .then((cache) => cache.addAll(PRECACHE_URLS.map((url) => new Request(url, {cache: "reload"}))))
             .then(() => self.skipWaiting()), // Take over from an older version without waiting for tabs to close.
     );
 });
