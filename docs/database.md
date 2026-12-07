@@ -1,6 +1,6 @@
 # Database
 
-StudySmart stores its data in PostgreSQL 17 with PostGIS 3.6. The schema is defined by Django models in [spaces/models.py](../spaces/models.py) and created by one migration, [0001_initial.py](../spaces/migrations/0001_initial.py). The rest of the database (users, permissions, sessions, admin log) is Django's standard schema.
+StudySmart stores its data in PostgreSQL 17 with PostGIS 3.6. The schema is defined by Django models in [spaces/models.py](../spaces/models.py) and [social/models.py](../social/models.py), and created by five migrations: three in [spaces/migrations/](../spaces/migrations/) (the study spaces and areas, the sync log, opening hours) and two in [social/migrations/](../social/migrations/) (friend requests, study sessions). The rest of the database (users, permissions, Django's login sessions, admin log) is Django's standard schema.
 
 ## Schema
 
@@ -125,9 +125,9 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 | `facility_import_locked` | boolean | When true, imports do not change the five facilities |
 | `facility_verification_notes` | text | Required while the lock is on |
 | `facility_verified_at` | timestamptz | Set automatically when an administrator changes a facility |
-| `opening_hours` | text | The hours in OpenStreetMap's format, from the café's OSM tag or a matched OSM library; empty when not recorded |
+| `opening_hours` | text | The hours in OpenStreetMap's format, from the café's OSM tag or a matched OSM library. Empty when not recorded |
 | `opening_hours_source` | varchar | Where the hours came from: the OSM element, or a web page and date for hours checked by an administrator |
-| `opening_hours_locked` | boolean | When true, imports do not change the hours; requires `opening_hours_source` |
+| `opening_hours_locked` | boolean | When true, imports don't change the hours. Needs `opening_hours_source` |
 | `hours_known` | boolean | Set by `save()`: true when `opening_hours` could be read. False means unknown, never closed |
 | provenance fields | see below | |
 
@@ -145,7 +145,7 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 | Field | Meaning |
 | --- | --- |
 | `source_dataset` | Which import produced the row: `dcc-libraries`, `osm-cafes`, `dcc-administrative-areas`, or `manual` |
-| `source_id` | The record's stable identifier within that dataset, for example `way/970119309` or `ballyfermot-library`; a random UUID for manual records |
+| `source_id` | The record's stable identifier within that dataset, for example `way/970119309` or `ballyfermot-library`. Manual records get a random UUID |
 | `source_kind` | `official`, `osm`, `manual` or `demo` |
 | `source_url`, `source_licence` | Where the record came from and its licence, kept for attribution |
 | `source_retrieved_at` | When the record's current values were downloaded. A sync that finds no change leaves it as it is, and the time of the latest check is in `SyncRun` |
@@ -167,7 +167,7 @@ Both models inherit the abstract `SourceRecord` class, which adds the provenance
 
 ## Coordinate reference systems
 
-- All stored geometry uses **EPSG:4326** (WGS 84 longitude/latitude), the coordinate system of the libraries, the OSM data and Leaflet. Stored geometry is never transformed at query time; the only query-time projection is inside `ST_Buffer` on `geography`, for the search circle.
+- All stored geometry uses **EPSG:4326** (WGS 84 longitude/latitude), the coordinate system of the libraries, the OSM data and Leaflet. Stored geometry is never transformed at query time. The only projection during a query happens inside `ST_Buffer` on `geography`, for the search circle.
 - The administrative-area file is in **EPSG:2157** (Irish Transverse Mercator) and includes Z values. The import checks that the file's declared CRS matches the manifest, removes the Z dimension, transforms to EPSG:4326 with GDAL, converts polygons to multipolygons and validates the result. The original SRID is kept in `source_srid`.
 - Two source boundaries are self-intersecting. They are imported only with the explicit `--repair-invalid` flag, which applies PostGIS `ST_MakeValid` and records the original validity reason in `source_attributes`.
 - Points are built as `Point(longitude, latitude, srid=4326)`. The API exposes plain `latitude` and `longitude` fields, so clients never deal with axis order.
@@ -184,14 +184,14 @@ Read from the running database (`pg_indexes`, `pg_constraint`):
 | `spaces_studyspace` | `unique_study_space_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
 | `spaces_studyspace` | `valid_study_space_type` | Check | Only `library` or `cafe` |
 | `spaces_openingperiod` | `opening_space_day_idx` | B-tree on (`space_id`, `weekday`) | The open-now `EXISTS` check for each study space |
-| `spaces_openingperiod` | `opening_weekday_valid`, `opening_period_valid` | Check | `weekday` 0 to 6; `opens < closes <= 1440` |
+| `spaces_openingperiod` | `opening_weekday_valid`, `opening_period_valid` | Check | `weekday` 0 to 6, and `opens < closes <= 1440` |
 | `social_friendrequest` | `one_friend_request_per_pair` | Unique on the smaller and larger user ID | One row per pair, whoever asked first |
 | `social_friendrequest` | `no_friend_request_to_self` | Check | Nobody can add themselves |
 | `social_sessionmember` | `one_membership_per_session` | Unique (`session_id`, `user_id`) | Nobody is in a session twice |
 | `social_studysession` | `social_studysession_expires_at_…` | B-tree on `expires_at` | Finds expired sessions |
 | `spaces_administrativearea` | `spaces_administrativearea_boundary_…_id` | GiST on `boundary` | Spatial index available to `ST_Intersects` and `ST_Covers` |
 | `spaces_administrativearea` | `unique_administrative_area_source` | Unique (`source_dataset`, `source_id`) | No duplicate imports |
-| both | `…_pkey`; `…_source_srid_check` | Primary key; check `source_srid >= 0` | |
+| both | `…_pkey` and `…_source_srid_check` | Primary key, and a check that `source_srid >= 0` | |
 
 Geometry validity, coordinate ranges and finiteness are enforced by model validation (`full_clean()`), which the API, the admin and the imports all call before saving. They are not database constraints, so raw SQL could bypass them.
 
@@ -221,31 +221,34 @@ The same distance annotation is used to filter, order and report, so a returned 
 | --- | --- | --- |
 | `ST_DistanceSphere` | `with_distance()` in `spatial.py`, through GeoDjango's `Distance` | Distance in metres for radius and nearest searches |
 | `ST_CoveredBy` | `area_coverage()` | Study spaces inside each area, including on its edge |
-| `ST_Covers` | `areas_around()`; location imports (`importers/common.py`) | The area containing a search point; keeping only imported points inside an area |
+| `ST_Covers` | `areas_around()` and the location imports (`importers/common.py`) | Finding the area a search point is in, and keeping only imported points that are inside an area |
 | `ST_MakeLine` | `nearest_space()` | The line from the search point to the nearest match |
 | `ST_AsGeoJSON` | `nearest_space()`, `area_boundaries()` | Geometry as GeoJSON for Leaflet |
 | `ST_Buffer` | `GeodesicBuffer` in `spatial.py` | The search circle, in metres |
 | `ST_Intersects` | `areas_around()` | Areas that the search circle reaches |
-| `ST_Transform` | Not called by StudySmart's own code; called inside PostGIS's `ST_Buffer(geography, …)` | Projecting the search point to a metric system and back. Boundary files are transformed from ITM at import by GDAL, not PostGIS |
+| `ST_Transform` | My code never calls it directly. PostGIS calls it inside `ST_Buffer(geography, …)` | Projecting the search point to a metric system and back. Boundary files are transformed from ITM at import by GDAL, not PostGIS |
 | `ST_MakeValid` | `import_administrative_areas --repair-invalid`, with `ST_CollectionExtract` and `ST_Multi` | Explicit repair of the two self-intersecting source boundaries |
 
 ## Data import
 
-Three management commands load the data, from the live source APIs by default or from the committed snapshots in `data/raw/` with `--snapshot` (sources and licences in [data-sources.md](data-sources.md)). `sync_sources` runs them in order and records one `SyncRun` per dataset. The counts below are for the snapshots:
+Four management commands load the data, from the live source APIs by default or from the committed snapshots in `data/raw/` with `--snapshot` (sources and licences in [data-sources.md](data-sources.md)). `sync_sources` runs them in order and records one `SyncRun` per dataset. The counts below are for the snapshots:
 
 ```text
 import_administrative_areas --repair-invalid   5 areas      (must run first)
 import_libraries                               24 libraries
+import_library_hours                           hours for the libraries (22 of 24 matched, 14 with readable hours)
 import_cafes                                   633 cafés
 ```
 
-Each command:
+`import_library_hours` adds no records. The council's library list has no opening hours, so it takes them from OpenStreetMap's own library records. PostGIS finds the OSM libraries near each council library, and one is accepted when its name agrees and it is within 500 m, or when it is within 25 m whatever its name. A name match is preferred over a nearer library with another name. Hours that an administrator has locked are never changed.
+
+The other three commands each:
 
 1. Reads `data/source-manifest.json`. With `--snapshot` it verifies the file's **SHA-256 checksum** before reading any record. In live mode it downloads the data, and the SHA-256 of what was downloaded is stored in the `SyncRun`.
-2. Parses each record, builds the geometry, and validates it with the model's own `full_clean()`. Invalid records are reported and skipped; malformed files fail before any write.
-3. For libraries and cafés, keeps only points covered by an imported area; these are reported as `outside`. Location imports refuse to run until all five areas exist.
-4. **Upserts** on `(source_dataset, source_id)`. New records are created, changed records updated, identical records left untouched. Facility values are skipped for records whose facilities are locked.
-5. Runs the whole file in one transaction. `--dry-run` rolls everything back; conflicting duplicate IDs abort the import.
+2. Parses each record, builds the geometry, and validates it with the model's own `full_clean()`. Invalid records are reported and skipped, and a broken file fails before anything is written.
+3. For libraries and cafés, keeps only points covered by an imported area. The rest are reported as `outside`. Location imports refuse to run until all five areas exist.
+4. **Upserts** on `(source_dataset, source_id)`. New records are created, changed records updated, identical records left untouched. Facility values are skipped for records whose facilities are locked, and opening hours for records whose hours are locked.
+5. Runs the whole file in one transaction. `--dry-run` rolls everything back, and two records with the same ID but different data stop the import.
 6. Never deletes a record because it is missing from a newer download, so a failed or partial download can never remove data.
 
 Running the same import twice reports every record as `unchanged`, which was verified on a clean installation (see [deployment.md](deployment.md#clean-installation-verification)). Library records have no stable ID in the source CSV, so `data/library-identities.json` assigns fixed IDs with reviewed name aliases.
@@ -257,7 +260,7 @@ Running the same import twice reports every record as `unchanged`, which was ver
 | Confirmed | `true` | An explicit positive source tag, for example OSM `indoor_seating=yes` or `internet_access=wlan` |
 | Confirmed absent | `false` | An explicit negative source tag, for example `indoor_seating=no` |
 | Unknown | `NULL` | Missing, ambiguous, conditional or conflicting source information |
-| Verified by an administrator | Any value with `facility_import_locked = true`, notes and `facility_verified_at` | A correction through the admin or the API, with evidence notes; protected from later imports |
+| Verified by an administrator | Any value with `facility_import_locked = true`, notes and `facility_verified_at` | A correction through the admin or the API, with evidence notes. Later imports don't overwrite it |
 
 The API filter `<facility>=true` matches only confirmed values, and `unknown` matches only `NULL`. The interface never displays unknown as yes or no.
 
@@ -273,6 +276,6 @@ Current data (2026-10-30):
 | Power outlets | 1 / 0 / 632 | all 24 unknown |
 | Laptops allowed | 0 / 0 / 633 | all 24 unknown |
 
-No record is currently administrator-verified, manual or demonstration data: every row is either `official` (Dublin City Council) or `osm` (OpenStreetMap). 112 cafés have an approximate position (`osm_center`); the other 521 cafés and all libraries use source coordinates.
+At the moment no record is administrator-verified, manual or demo data. Every row is either `official` (Dublin City Council) or `osm` (OpenStreetMap). 112 cafés have an approximate position (`osm_center`), and the other 521 cafés and all the libraries use the coordinates from the source.
 
 (This document was made with assistance from OpenAI Codex)

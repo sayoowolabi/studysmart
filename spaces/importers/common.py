@@ -62,10 +62,11 @@ def source_point(longitude, latitude):
 
 class SourceImportCommand(BaseCommand):
     """
-    Shared steps of the three import commands. The data comes from the live API by default,
+    Shared steps of the four import commands. The data comes from the live API by default,
     or from the committed file in data/raw/ with --snapshot. Either way it goes through the
     same checks and the same insert-or-update code, and each run is recorded as a SyncRun.
     Each command supplies load_records(content), parse_record(row) and fetch_live(live).
+    import_library_hours adds no records, so it replaces import_records with its own.
     """
     dataset = None
     model = None

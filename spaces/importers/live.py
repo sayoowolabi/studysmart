@@ -56,7 +56,7 @@ def fetch_ckan_resource(live):
 
 
 def fetch_wfs(live):
-    """GetFeature for one layer as GeoJSON. The server keeps its own CRS, so PostGIS does the transformation."""
+    """GetFeature for one layer as GeoJSON. The server keeps its own CRS, and the import command transforms it with GDAL."""
     ckan_package(live)  # Licence check only.
     query = urllib.parse.urlencode({
         "service": "WFS", "version": "2.0.0", "request": "GetFeature",
