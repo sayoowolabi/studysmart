@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """The study sessions API. Only members can open a session, and an expired session counts as gone."""
 from django.contrib.gis.geos import Point
 from django.db import transaction

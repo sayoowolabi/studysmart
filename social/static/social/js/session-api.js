@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /* Sends requests to the study sessions API for both session pages. */
 
 const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;

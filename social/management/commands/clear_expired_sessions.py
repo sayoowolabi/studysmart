@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 

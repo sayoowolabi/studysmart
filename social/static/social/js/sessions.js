@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /* The study sessions page: current sessions, and a form to start one with friends. Names use textContent, never HTML. */
 import {api, timeLeft} from "./session-api.js";
 

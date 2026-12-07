@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """The friends API. Every query starts from the logged-in user, so nobody can see or change other people's requests."""
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction

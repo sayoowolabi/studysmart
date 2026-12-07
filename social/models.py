@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 from datetime import timedelta
 
 from django.conf import settings

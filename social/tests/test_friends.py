@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """Tests for friends: searching, sending, accepting and deleting requests, and keeping them private."""
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction

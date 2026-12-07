@@ -1,4 +1,4 @@
-// AI assistance: this file was written with Claude.
+// AI assistance: this file was partly written with Claude.
 // Browser tests for the study session pages (issue #30).
 //
 // Two temporary accounts are made through the sign-up form. "A" uses the page in a headless

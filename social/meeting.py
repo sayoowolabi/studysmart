@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """Finds the fairest place to meet. All geometry work runs in PostGIS."""
 import json
 

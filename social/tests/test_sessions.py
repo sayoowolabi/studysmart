@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """Tests for study sessions: the fairest place, who can see what, and expiry."""
 from datetime import timedelta
 from io import StringIO
