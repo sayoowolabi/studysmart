@@ -2,11 +2,11 @@
 
 [![Tests](https://github.com/sayoowolabi/studysmart/actions/workflows/tests.yml/badge.svg)](https://github.com/sayoowolabi/studysmart/actions/workflows/tests.yml)
 
-StudySmart helps students find somewhere to study in Dublin. It shows public libraries and cafés on an interactive map, finds the nearest ones to a university campus, the user's location or a point on the map, and filters them by facilities that the source data actually confirms. Friends with accounts can start a study session, and PostGIS suggests a fair place to meet.
+StudySmart is a map that helps students find somewhere to study in Dublin. It shows public libraries and cafés, finds the closest ones to a university campus, your own location or any point you tap on the map, and lets you filter by facilities, but only the ones the source data actually confirms. If you have an account you can also start a study session with friends, and PostGIS suggests a place that is fair for everyone to get to.
 
-**Live site: [https://studysmart.duckdns.org](https://studysmart.duckdns.org)** (an Azure virtual machine, over HTTPS). It can be installed on a phone as an app.
+**Live site: [https://studysmart.duckdns.org](https://studysmart.duckdns.org)**. It runs on an Azure virtual machine over HTTPS, and you can install it on your phone like an app.
 
-It is an individual project for the Advanced Web Mapping / Location-Based Services module. Its objectives are to demonstrate a spatial database (PostgreSQL/PostGIS), a Django/GeoDjango REST API with spatial queries, an interactive Leaflet frontend, a reproducible Docker deployment, and sound software engineering practice: automated tests, continuous integration and documentation.
+I built it as my individual project for the Advanced Web Mapping / Location-Based Services module. The aim was to show a spatial database (PostgreSQL with PostGIS), a Django/GeoDjango REST API with real spatial queries, an interactive Leaflet frontend, a Docker setup anyone can rebuild, and good engineering habits like automated tests, continuous integration and documentation.
 
 ## Contents
 
@@ -31,62 +31,62 @@ It is an individual project for the Advanced Web Mapping / Location-Based Servic
 
 **Map and search**
 
-- Interactive Leaflet map of **24 libraries** (Dublin City Council open data) and **633 cafés** (OpenStreetMap) in the Dublin City Council area. Libraries and cafés have different marker shapes and colours.
-- **Map-first layout**, like a phone map app: the map fills the screen. On tablets and desktops the search and results float in a panel on the left. On phones they sit in a **bottom sheet** that can be raised or lowered by tapping the handle or dragging the top of the sheet, with a **tab bar** for Map, Sessions, Friends and Account.
-- Three ways to choose a starting point from one search bar: a **university campus** (eight campuses, coordinates taken from OpenStreetMap), **"Use my location"** (browser geolocation) or **"Pick on map"** (tap a point or a study-space marker).
-- Automatic search: the **10 nearest matches** (or 25 or 50, chosen under *Results shown*) appear as numbered result cards linked to numbered map markers. Clicking a card or a marker highlights both. The summary states the total, for example "Showing 10 of 250 nearby study spaces (within 1.0 km)", and a line below names the areas involved, for example "You're in South East; this search also reaches Central."
-- Filters: type (libraries, cafés), *Open now* and distance (500 m – 5 km) as a row of chips, and under *More filters* the number of results and **confirmed café facilities** (indoor seating, Wi-Fi). Café filters never remove libraries. A facility that no café confirms is shown disabled.
-- **Opening hours and an Open now filter**: cards and popups say "Open until 18:00", "Closes soon", "Closed · opens Tue 09:00" or "Hours unknown", worked out in Dublin time. *Open now* hides places known to be closed and keeps places whose hours are unknown. Café hours come from OpenStreetMap. Library hours come from OpenStreetMap's own library records, matched to the council's libraries by PostGIS (22 of 24 matched, 14 with readable hours on 29 November 2026).
-- Fallbacks when nothing is within the radius: *Search a wider area* and *Show nearest match*.
-- Cards and popups show the distance and a rough walking time, for example "850 m · ~11 min walk" (straight line at 1.3 m/s, not along streets).
-- Popups with address, distance and indoor seating, outdoor seating and Wi-Fi as Yes / No / **Unknown**, plus source and licence. Libraries show no facility list, because the library dataset records none.
-- Optional administrative-area boundary overlay, and a table of **library and café counts per area** on the About page.
-- An **About** page (linked from the header) explaining who StudySmart is for, how to use it and where its data comes from.
-- **Installable Progressive Web App**: a web app manifest and icons, an *Install app* button (and iPhone instructions on the About page), and a service worker that caches the app shell. Offline, the map and About pages still open, and the map shows **the results of the last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was not saved shows an offline page.
-- **User accounts** with a username and password only (no email or profile), using Django's own authentication. Searching the map needs no account. Users can delete their account from the account page, and repeated failed logins are blocked for 15 minutes.
-- **Friends**: search for someone by their whole username, send a request, and accept or reject requests. There is no list of users.
-- **Study sessions**: start a session with up to 7 friends from `/accounts/sessions/`. On the session's map page each person taps *Share my location* (or picks their spot on the map), and PostGIS suggests the place where the longest walk is shortest, with straight lines and rough walking times. Exact locations stay hidden unless their owner ticks *Let friends see my exact spot*. The page refreshes every 20 seconds while it is visible, and sessions end after 3 hours ([screenshot](docs/screenshots/session-desktop.png)). The map page links to them from a *Study with friends* button in the header, a card above the results and the Sessions tab on phones.
-- Responsive layout (desktop, tablet, phone), keyboard-accessible controls, loading, empty and error states, and clear geolocation error messages.
+- A Leaflet map of the **24 libraries** from Dublin City Council's open data and **about 630 cafés** from OpenStreetMap (629 on the live site on 7 December 2026, 633 in the saved October snapshot), all inside the Dublin City Council area. Libraries and cafés have different marker shapes and colours.
+- **The map comes first**, like a map app on your phone. On a laptop or tablet the search and results float in a panel on the left. On a phone they sit in a **bottom sheet** that you can pull up or down, either by tapping the handle or by dragging the top of the sheet, and a **tab bar** at the bottom switches between Map, Sessions, Friends and Account.
+- One search bar gives three ways to pick a starting point: a **university campus** (eight campuses, with coordinates from OpenStreetMap), **Use my location** (the browser's geolocation), or **Pick on map** (tap anywhere, or tap a study-space marker).
+- The search runs straight away. The **10 nearest matches** (or 25 or 50, under *Results shown*) appear as numbered cards that match numbered markers on the map, and clicking either one highlights both. A summary line gives the total, for example "Showing 10 of 250 nearby study spaces (within 1.0 km)", and the line under it says which council areas the search covers, for example "You're in South East; this search also reaches Central."
+- Filters sit in a row of chips: type (libraries, cafés), *Open now*, and distance from 500 m to 5 km. Under *More filters* you can change the number of results and filter by **confirmed café facilities** (indoor seating, Wi-Fi). The café filters never hide libraries, and a facility that no café confirms is greyed out.
+- **Opening hours and an Open now filter.** Cards and popups say things like "Open until 18:00", "Closes soon", "Closed · opens Tue 09:00" or "Hours unknown", all worked out in Dublin time. *Open now* hides places that are known to be closed but keeps places whose hours are unknown. Café hours come from OpenStreetMap. The council's library list has no hours, so library hours come from OpenStreetMap's own library records, which PostGIS matches to the council libraries (22 of 24 matched and 14 had readable hours on 29 November 2026).
+- If nothing is inside the radius you get two options: *Search a wider area* or *Show nearest match*.
+- Cards and popups show the distance and a rough walking time, like "850 m · ~11 min walk". This is a straight line at 1.3 m/s, so it does not follow the streets.
+- Popups show the address, distance, and indoor seating, outdoor seating and Wi-Fi as Yes, No or **Unknown**, plus where the data came from and its licence. Libraries have no facility list because the library dataset does not record any.
+- You can switch on the council area boundaries, and the About page has a table of **library and café counts per area**.
+- The **About** page (linked from the header) explains who the app is for, how to use it and where the data comes from.
+- **It installs as an app (a Progressive Web App).** It has a web app manifest and icons, an *Install app* button (with iPhone instructions on the About page), and a service worker that saves the app's own files. With no connection, the map and About pages still open, and the map shows **the results of your last search** with a banner saying when they are from ([screenshot](docs/screenshots/offline-desktop.png)). Any page that was never saved shows an offline page instead.
+- **User accounts** only need a username and password, with no email or profile, using Django's own login system. You do not need an account to search the map. You can delete your account from the account page, and after 5 failed logins that username is blocked from the same IP address for 15 minutes.
+- **Friends.** You find someone by typing their whole username, send a request, and they accept or reject it. There is no list of users to browse.
+- **Study sessions.** Start a session with up to 7 friends from the Sessions page. On the session's map, each person taps *Share my location* (or picks their spot on the map), and PostGIS suggests the place where the longest walk is as short as possible. The map draws straight lines and rough walking times to it. Nobody sees your exact spot unless you tick *Let friends see my exact spot*. The page refreshes every 20 seconds while it is open, and a session ends after 3 hours ([screenshot](docs/screenshots/session-desktop.png)). You get to sessions from the *Study with friends* button, a card above the results, or the Sessions tab on a phone.
+- It works on desktop, tablet and phone, every control works with a keyboard, and there are proper loading, empty and error states, including clear messages when geolocation fails.
 
-**Spatial operations (PostGIS, via GeoDjango)**
+**Spatial operations (PostGIS, through GeoDjango)**
 
-- Radius search (`ST_DistanceSphere`), nearest neighbour (distance order with `LIMIT 1`), area containment with counts (`ST_CoveredBy`, `ST_Covers`), and **buffering and intersection**: a circle measured in metres (`ST_Buffer` on `geography`) tested against the area boundaries (`ST_Intersects`). The browser never calculates distances or containment.
-- Points (study spaces), polygons (area boundaries) and lines: the nearest search returns the line from the starting point to the match, built by PostGIS (`ST_MakeLine`) and drawn on the map.
+- Radius search (`ST_DistanceSphere`), nearest neighbour (ordered by distance with `LIMIT 1`), which area a point is in and counts per area (`ST_CoveredBy`, `ST_Covers`), and **buffer and intersection**: a circle measured in metres (`ST_Buffer` on `geography`) checked against the area boundaries (`ST_Intersects`). The browser never works out distances or containment itself.
+- All three geometry types are used: points (study spaces), polygons (area boundaries) and lines. The nearest search returns a line from the starting point to the match, built by PostGIS (`ST_MakeLine`) and drawn on the map.
 
 **Data management**
 
-- REST API with public read access and permission-controlled create, update and delete.
-- Django admin with map widgets. Administrators can correct facilities with evidence notes; corrections are protected from later imports.
-- **Live data**: `sync_sources` fetches libraries (Smart Dublin CKAN API), area boundaries (Smart Dublin WFS) and cafés (OpenStreetMap Overpass API) into PostGIS through the same checks as before. It runs nightly by cron and on demand from the admin's *Refresh now* button. Each sync is recorded, a failed sync never removes stored data, and the map shows when the study spaces were last refreshed.
-- Repeatable, idempotent imports. The source snapshots committed to the repository are kept for tests, CI and offline use (`--snapshot`).
+- A REST API that anyone can read, while creating, editing and deleting need the right permissions.
+- A Django admin with map widgets. Administrators can correct facilities if they add notes on the evidence, and later imports will not overwrite those corrections.
+- **Live data.** `sync_sources` downloads the libraries (Smart Dublin's CKAN API), the area boundaries (Smart Dublin's WFS) and the cafés (OpenStreetMap's Overpass API) into PostGIS, through the same checks as the original imports. Cron runs it every night, and it can also be started from the *Refresh now* button in the admin. Every sync is logged, a failed sync never deletes data that is already stored, and the map says when the study spaces were last updated.
+- The imports can be run again safely and give the same result. The October snapshots are still in the repository for the tests, CI and offline setup (`--snapshot`).
 
-**Data honesty**
+**Being honest about the data**
 
-- Facilities are `true`, `false` or **unknown**; unknown is never shown or filtered as confirmed. All 24 library records have unknown facilities because the source does not record them. No facility has been surveyed in person, and no demonstration data is included.
+- Every facility is `true`, `false` or **unknown**, and unknown is never shown or filtered as a yes. All 24 libraries have unknown facilities because the source does not record them. I have not checked any facility in person, and there is no made-up demo data.
 
 ## Using the live site
 
-Open **https://studysmart.duckdns.org**. Searching the map needs no account.
+Go to **https://studysmart.duckdns.org**. You don't need an account to search the map.
 
-**Install it as an app**
+**Installing it as an app**
 
 | Device | How |
 | --- | --- |
 | Android (Chrome) or a computer (Chrome, Edge) | Tap *Install app* in the header, or *Install app* in the browser menu |
-| iPhone or iPad | In Safari, tap *Share*, then *Add to Home Screen*. iPhone browsers never offer an install button, so the About page shows these steps |
+| iPhone or iPad | In Safari, tap *Share* and then *Add to Home Screen*. iPhones never show an install button, so the About page has these steps |
 
-The installed app opens full screen. Without a connection it still opens and shows the results of the last search.
+Once installed, it opens full screen like a normal app. Without a connection it still opens and shows your last search.
 
 **Accounts, friends and study sessions**
 
-1. *Sign up* with a username and password ([/accounts/signup/](https://studysmart.duckdns.org/accounts/signup/)). No email is asked for.
-2. On *Friends*, type a friend's whole username and send a request. They accept it on their own *Friends* page.
-3. On *Sessions*, start a session and tick up to 7 friends.
-4. On the session's map, each person taps *Share my location* or picks a spot on the map. Once two people have shared, the map shows the suggested study space and everyone's walking time to it.
+1. *Sign up* with a username and password at [/accounts/signup/](https://studysmart.duckdns.org/accounts/signup/). It doesn't ask for an email.
+2. On *Friends*, type your friend's whole username and send a request. They accept it on their own *Friends* page.
+3. On *Sessions*, tick up to 7 friends and start a session.
+4. On the session's map, everyone taps *Share my location* or picks a spot on the map. As soon as two people have shared, the map shows the suggested study space and how long each person's walk is.
 
 **Live data**
 
-Libraries, area boundaries and cafés are fetched from their source APIs every night at 03:00 UTC by `sync_sources`. The map shows when the study spaces were last updated, for example "Study spaces updated 3 hours ago". In the admin ([/admin/](https://studysmart.duckdns.org/admin/)), *Sync runs* lists every sync with its result and counts, and superusers can start one with *Refresh now*.
+Every night at 03:00 UTC, `sync_sources` downloads the libraries, area boundaries and cafés from their source APIs. The map shows how fresh the data is, for example "Study spaces updated 3 hours ago". In the admin at [/admin/](https://studysmart.duckdns.org/admin/), *Sync runs* lists every sync with its result and counts, and superusers can start a new one with *Refresh now*.
 
 ## Screenshots
 
@@ -95,6 +95,16 @@ Libraries, area boundaries and cafés are fetched from their source APIs every n
 | ![StudySmart on a desktop browser: full-screen map with a floating search panel on the left and numbered results from Trinity College Dublin](docs/screenshots/desktop-map.png) | ![StudySmart on a phone: full-screen map with the search bar and filter chips in a bottom sheet, and the tab bar](docs/screenshots/phone-map.png) ![StudySmart on a phone after a search: the bottom sheet raised to half height above numbered results on the map](docs/screenshots/phone-results.png) |
 | ![A study session on a desktop browser: two people's dots joined by dashed lines to the suggested café, with the walking time for each person in the panel](docs/screenshots/session-desktop.png) | ![A study session on a phone: the map with both people and the suggested café above the session sheet and the tab bar](docs/screenshots/session-phone.png) |
 
+**Installed on an iPhone.** These are from the live site, added to the home screen, so it opens full screen without Safari's address bar.
+
+<p>
+  <img src="docs/screenshots/phone-app-map.png" width="170" alt="The installed app on an iPhone: the map of Dublin with 24 library and 629 café markers, the bottom sheet lowered and the tab bar">
+  <img src="docs/screenshots/phone-app-sheet.png" width="170" alt="The bottom sheet pulled up: the campus picker, filter chips, the Study with friends button and 653 study spaces matching the filters">
+  <img src="docs/screenshots/phone-app-sessions.png" width="170" alt="The Study sessions page: no current sessions, and a form to start one by ticking friends, with an option to only suggest places open now">
+  <img src="docs/screenshots/phone-app-friends.png" width="170" alt="The Friends page: a search by whole username, no requests waiting, two friends and one request sent">
+  <img src="docs/screenshots/phone-app-account.png" width="170" alt="The account page: logged in, with links to study sessions and friends, log out, and deleting the account after typing the password">
+</p>
+
 ## Technology stack
 
 | Layer | Technology |
@@ -102,12 +112,12 @@ Libraries, area boundaries and cafés are fetched from their source APIs every n
 | Database | PostgreSQL 17 with PostGIS 3.6 (`postgis/postgis:17-3.6` image) |
 | Backend | Python 3.12, Django 5.2 LTS with GeoDjango, Django REST Framework 3.18, Psycopg 3 |
 | Spatial libraries | GDAL, GEOS and PROJ (inside the Django container) |
-| Frontend | Django template, Leaflet 1.9.4, OpenStreetMap tiles, Bootstrap 5.3 (CSS), native JavaScript ES modules (no build step), self-hosted Nunito font, Leaflet and Bootstrap; web app manifest and service worker (PWA) |
-| Web serving | Nginx 1.30 (reverse proxy and static files) in front of Gunicorn 26 (WSGI server) |
-| Deployment | Docker Compose: Nginx, Django, PostGIS and pgAdmin 4 services on a private network with named volumes |
-| Quality | Django test runner against PostGIS, browser tests (Node 22 and headless Chrome/Edge, no npm packages), GitHub Actions |
+| Frontend | A Django template, Leaflet 1.9.4, OpenStreetMap tiles, Bootstrap 5.3 (CSS only), plain JavaScript ES modules with no build step, and a self-hosted Nunito font, Leaflet and Bootstrap. A web app manifest and service worker make it a PWA |
+| Web serving | Nginx 1.30 (reverse proxy and static files) in front of Gunicorn 26 (the WSGI server that runs Django) |
+| Deployment | Docker Compose with Nginx, Django, PostGIS and pgAdmin 4 services on a private network with named volumes. On the live server, an Azure VM with Let's Encrypt for HTTPS |
+| Quality | Django's test runner against PostGIS, browser tests (Node 22 and headless Chrome or Edge, no npm packages), GitHub Actions |
 
-Exact dependency versions are pinned in [requirements.txt](requirements.txt), [docker-compose.yml](docker-compose.yml), [Dockerfile](Dockerfile) and the self-hosted Leaflet and Bootstrap files in `spaces/static/spaces/vendor/` (identical to the published files, with their sources and hashes in [SOURCES.md](spaces/static/spaces/vendor/SOURCES.md)).
+The exact versions are pinned in [requirements.txt](requirements.txt), [docker-compose.yml](docker-compose.yml), the [Dockerfile](Dockerfile) and the self-hosted Leaflet and Bootstrap files in `spaces/static/spaces/vendor/`. Those files are identical to the published ones, and their sources and hashes are listed in [SOURCES.md](spaces/static/spaces/vendor/SOURCES.md).
 
 ## Architecture
 
@@ -144,13 +154,13 @@ flowchart LR
     UI -.->|"map tiles"| OSM["OpenStreetMap tile server"]
 ```
 
-Nginx is the only way in: it serves the JavaScript, CSS and font itself and passes everything else to Gunicorn. The browser asks the REST API for study spaces; Django turns each search into one PostGIS query; results return as JSON and are drawn on the map. Each night cron runs `sync_sources`, which downloads the source data and updates PostGIS. Searches never wait for a source API. Locally the same Compose stack runs without Certbot and cron, on `http://localhost:8000`.
+Nginx is the only way into the app. It serves the JavaScript, CSS and font files itself and passes everything else on to Gunicorn. The browser asks the REST API for study spaces, Django turns each search into a single PostGIS query, and the results come back as JSON to be drawn on the map. Every night cron runs `sync_sources`, which downloads the source data and updates PostGIS, so a search never has to wait for an outside API. Locally it is the same Compose stack, just without Certbot and cron, on `http://localhost:8000`.
 
-Details, a request sequence diagram and the main design decisions are in **[docs/architecture.md](docs/architecture.md)**. The server setup is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**.
+There is more detail, a request sequence diagram and the main design decisions in **[docs/architecture.md](docs/architecture.md)**. The server setup is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**.
 
 ### Database
 
-The entity relationship diagram, with every table, column, index and constraint, is in **[docs/database.md](docs/database.md#schema)**. In short: `StudySpace` (points) and `AdministrativeArea` (multipolygons) hold the map data, `OpeningPeriod` holds opening hours as rows the open-now filter can query, `SyncRun` logs each import, and `FriendRequest`, `StudySession` and `SessionMember` hold friends and sessions, linked to Django's own `auth_user` table.
+The entity relationship diagram, with every table, column, index and constraint, is in **[docs/database.md](docs/database.md#schema)**. Briefly: `StudySpace` (points) and `AdministrativeArea` (multipolygons) hold the map data, `OpeningPeriod` stores opening hours as rows so the open-now filter can query them, `SyncRun` logs every import, and `FriendRequest`, `StudySession` and `SessionMember` hold friends and sessions. These last three link to Django's own `auth_user` table.
 
 ## Repository structure
 
@@ -165,12 +175,12 @@ spaces/                  Django app for the map and its data
   opening_hours.py       Reads OpenStreetMap opening hours and works out open or closed
   sync.py                The admin's Refresh now button and the data freshness report
   pagination.py, throttling.py   Page size and rate limits for the API
-  universities.py        Campus starting points (OpenStreetMap-sourced)
-  validators.py          Geometry validation shared by API, admin and imports
+  universities.py        Campus starting points (from OpenStreetMap)
+  validators.py          Geometry validation shared by the API, admin and imports
   admin.py               Django admin with map widgets and the sync log
   importers/, management/commands/   Live and snapshot import commands, and sync_sources
   templates/, static/    Pages, service worker, JavaScript modules, CSS, font, icons and vendored Leaflet/Bootstrap
-  tests/                 Django tests and synthetic import fixtures
+  tests/                 Django tests and made-up import fixtures
 social/                  Django app for accounts, friends and study sessions
   views.py, forms.py, login_limit.py   Sign-up, login with a failed-login limit, account page
   models.py              FriendRequest, StudySession and SessionMember
@@ -178,7 +188,7 @@ social/                  Django app for accounts, friends and study sessions
   meeting.py             The fairest meeting place, worked out in PostGIS
   management/commands/   clear_expired_sessions
   templates/, static/, tests/
-data/                    Source snapshots, checksums manifest and stable identity maps
+data/                    Source snapshots, checksum manifest and stable identity maps
 nginx/                   default.conf (local) and prod.conf (HTTPS on the server)
 frontend-tests/          Browser tests for the map and study session pages
 docs/                    Architecture, database, API, testing, deployment and data-source documentation
@@ -188,9 +198,9 @@ Dockerfile, docker-compose.yml, docker-compose.prod.yml, .env.example, .env.prod
 
 ## Quick start
 
-Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind Nginx and Gunicorn on 2026-11-02 (see [docs/deployment.md](docs/deployment.md#clean-installation-verification)).
+I tested these steps from a fresh clone on 2026-10-30, and rebuilt everything from empty volumes behind Nginx and Gunicorn on 2026-11-02 (see [docs/deployment.md](docs/deployment.md#clean-installation-verification)).
 
-**Prerequisites:** Git; Docker Desktop (Linux containers; WSL 2 backend on Windows) or Docker Engine with Compose v2; free host ports 8000 and 5050; internet access for the first build. No local Python installation is needed. Commands are shown for PowerShell; they also work in Bash except `Copy-Item` (use `cp`).
+**You need:** Git, Docker Desktop (Linux containers, with the WSL 2 backend on Windows) or Docker Engine with Compose v2, ports 8000 and 5050 free, and internet access for the first build. You don't need Python installed. The commands below are for PowerShell, and they also work in Bash apart from `Copy-Item` (use `cp`).
 
 1. **Clone and configure**
 
@@ -200,7 +210,7 @@ Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind
    Copy-Item .env.example .env
    ```
 
-   Edit `.env` and replace the three `change-me` values with your own long random secrets (see [Environment variables](#environment-variables)). Django refuses to start with missing or placeholder secrets.
+   Open `.env` and replace the three `change-me` values with your own long random secrets (see [Environment variables](#environment-variables)). Django won't start if a secret is missing or still a placeholder.
 
 2. **Build, start the database and create the tables**
 
@@ -211,23 +221,23 @@ Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind
    docker compose up -d web nginx
    ```
 
-   The database health check makes the other services wait until PostgreSQL is ready. The first build takes a few minutes. Each time `web` starts it runs `collectstatic`, then Gunicorn; the site can take a few seconds to answer after a start.
+   The database health check makes the other services wait until PostgreSQL is ready. The first build takes a few minutes. Every time `web` starts it runs `collectstatic` and then Gunicorn, so the site can take a few seconds to respond after a start.
 
-3. **Load the data** from the live source APIs (needs an internet connection; the café download can take a minute)
+3. **Load the data** from the live source APIs. This needs internet, and the café download can take a minute.
 
    ```powershell
    docker compose exec web /usr/local/bin/python manage.py sync_sources
    ```
 
-   On an empty database this loads the area boundaries first, then the libraries and cafés (on 28 November 2026: 5 areas, 24 libraries and 629 cafés). Running it again reports everything `unchanged` unless a source has changed.
+   On an empty database this loads the area boundaries first, then the libraries and cafés (on 28 November 2026 that was 5 areas, 24 libraries and 629 cafés). If you run it again it reports everything as `unchanged`, unless a source has changed in the meantime.
 
-   **Without internet**, or to reproduce the exact recorded data, load the committed snapshots instead (5 areas, 24 libraries and 633 cafés):
+   **With no internet**, or to get exactly the data I recorded, load the committed snapshots instead (5 areas, 24 libraries and 633 cafés):
 
    ```powershell
    docker compose exec web /usr/local/bin/python manage.py sync_sources --snapshot
    ```
 
-   The four import commands can also run one at a time, in this order (`import_administrative_areas --repair-invalid`, `import_libraries`, `import_library_hours`, `import_cafes`), live by default or with `--snapshot`. Add `--dry-run` to preview an import without saving.
+   You can also run the four import commands one at a time, in this order: `import_administrative_areas --repair-invalid`, `import_libraries`, `import_library_hours`, `import_cafes`. They use the live APIs by default, or the snapshots with `--snapshot`. Add `--dry-run` to preview an import without saving anything.
 
 4. **Open the application**
 
@@ -238,31 +248,31 @@ Verified from a fresh clone on 2026-10-30, and rebuilt from empty volumes behind
    | Django admin | [http://localhost:8000/admin/](http://localhost:8000/admin/) |
    | pgAdmin | [http://localhost:5050/](http://localhost:5050/) |
 
-5. **Optional: create an administrator** (needed for admin and API writes)
+5. **Optional: create an administrator** (you need one for the admin and for API writes)
 
    ```powershell
    docker compose exec web /usr/local/bin/python manage.py createsuperuser
    ```
 
-   To browse the database in pgAdmin, log in with your `PGADMIN_DEFAULT_*` values and register a server with host `db`, port `5432` and your `POSTGRES_*` database, user and password.
+   To look at the database in pgAdmin, log in with your `PGADMIN_DEFAULT_*` values and add a server with host `db`, port `5432`, and your `POSTGRES_*` database, user and password.
 
-**Stopping and restarting:** `docker compose stop` / `docker compose start`, or `docker compose down` / `docker compose up -d` to recreate the containers. Data lives in the named volume `studysmart_postgres_data` and survives both. **Never add `-v`** to `docker compose down` unless you intend to delete the database.
+**Stopping and restarting:** use `docker compose stop` and `docker compose start`, or `docker compose down` and `docker compose up -d` to recreate the containers. The data lives in the named volume `studysmart_postgres_data`, so it survives both. **Never add `-v`** to `docker compose down` unless you actually want to delete the database.
 
 ## Environment variables
 
-Compose passes these from `.env` to the services; Django reads them from its environment. `.env` is ignored by Git and excluded from the Docker image. `.env.example` contains placeholders only.
+Compose passes these from `.env` to the services, and Django reads them from its environment. `.env` is ignored by Git and left out of the Docker image. `.env.example` only has placeholders.
 
 | Variable | Purpose |
 | --- | --- |
-| `DJANGO_SECRET_KEY` | Long random Django signing secret (required) |
-| `DJANGO_DEBUG` | `True` or `False`; defaults to `False`, as in `.env.example`. Nginx serves the static files in both modes, so the site does not need debug mode |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated host names; defaults to `localhost,127.0.0.1,[::1]` |
-| `DJANGO_HTTPS` | `True` only when served over HTTPS: turns on HTTPS redirect, HSTS and secure-only cookies. Defaults to `False` for local `http://localhost` |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database name and account, created when the volume is first initialised |
-| `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login |
-| `DOCKER_SUBNET` | Private subnet for the Compose network; defaults to `172.30.50.0/24` |
+| `DJANGO_SECRET_KEY` | A long random secret Django uses for signing (required) |
+| `DJANGO_DEBUG` | `True` or `False`. Defaults to `False`, as in `.env.example`. Nginx serves the static files either way, so the site doesn't need debug mode |
+| `DJANGO_ALLOWED_HOSTS` | Host names separated by commas. Defaults to `localhost,127.0.0.1,[::1]` |
+| `DJANGO_HTTPS` | `True` only when the site is served over HTTPS. It turns on the HTTPS redirect, HSTS and secure-only cookies. Defaults to `False` for local `http://localhost` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | The database name and account, created the first time the volume starts |
+| `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD` | The pgAdmin login |
+| `DOCKER_SUBNET` | The private subnet for the Compose network. Defaults to `172.30.50.0/24` |
 
-Generate each secret with a cryptographically secure generator, for example in Bash `openssl rand -hex 48`, or in Windows PowerShell 5.1:
+Make each secret with a secure random generator, for example `openssl rand -hex 48` in Bash, or this in Windows PowerShell 5.1:
 
 ```powershell
 $generator = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -272,18 +282,18 @@ $generator.GetBytes($secretBytes)
 $generator.Dispose()
 ```
 
-Single-quote values in `.env` that contain `$` or `#`. Do not share the generated values.
+Put single quotes around any value in `.env` that contains `$` or `#`, and don't share the values you generate.
 
 ## Tests and continuous integration
 
 | Suite | Size | Command |
 | --- | --- | --- |
-| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings) against a separate PostGIS test database | 101 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
-| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge; the app running with data imported) | 74 checks | `node frontend-tests/map-ui.test.mjs` |
-| Browser tests of the study session pages (same needs; makes two temporary accounts and deletes them) | 28 checks | `node frontend-tests/session-ui.test.mjs` |
+| Django tests (models, API, permissions, spatial queries, imports, live sync, opening hours, accounts, friends, study sessions, settings), run against a separate PostGIS test database | 101 tests | `docker compose exec web /usr/local/bin/python manage.py test spaces social` |
+| Browser tests of the map page (needs Node 22+ and Chrome, Chromium or Edge, with the app running and data loaded) | 74 checks | `node frontend-tests/map-ui.test.mjs` |
+| Browser tests of the study session pages (same needs, and it creates two temporary accounts and deletes them after) | 28 checks | `node frontend-tests/session-ui.test.mjs` |
 | System and migration checks | | `docker compose exec web /usr/local/bin/python manage.py check` and `… makemigrations --check --dry-run` |
 
-[GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the verified results and how intermittent failures were diagnosed are in **[docs/testing.md](docs/testing.md)**.
+[GitHub Actions](.github/workflows/tests.yml) runs all of these on every push and pull request, using this repository's own `Dockerfile` and `docker-compose.yml` with throwaway test credentials. What each test covers, the results, and how I tracked down the occasional flaky failure are in **[docs/testing.md](docs/testing.md)**.
 
 ## API
 
@@ -294,14 +304,16 @@ Single-quote values in `.env` that contain `$` or `#`. Do not share the generate
 | POST | `/api/spaces/` | Create a study space | `add_studyspace` permission |
 | PATCH | `/api/spaces/{id}/` | Update a study space | `change_studyspace` permission |
 | DELETE | `/api/spaces/{id}/` | Delete a manually created study space | `delete_studyspace` permission |
-| GET | `/api/spaces/nearby/?lat=&lng=&radius=` | Spaces within a radius, nearest first, with `distance_m` | Public |
+| GET | `/api/spaces/nearby/?lat=&lng=&radius=` | Spaces within a radius, nearest first, with `distance_m` and `walking_minutes` | Public |
 | GET | `/api/spaces/nearest/?lat=&lng=` | The single nearest matching space | Public |
-| GET | `/api/areas/` | Administrative-area boundaries as GeoJSON | Public |
+| GET | `/api/areas/` | Council area boundaries as GeoJSON | Public |
 | GET | `/api/areas/coverage/` | Library and café counts per area | Public |
-| GET | `/api/areas/intersecting/?lat=&lng=&radius=` | The area containing a point and the areas a circle around it reaches | Public |
+| GET | `/api/areas/intersecting/?lat=&lng=&radius=` | The area a point is in, and the areas a circle around it reaches | Public |
 | GET | `/api/sync-status/` | When the data was last synced from the live source APIs | Public |
+| GET, POST, DELETE | `/api/friends/…` | Your friends and requests, searching by username, accepting and removing | Logged-in users |
+| GET, POST, DELETE | `/api/sessions/…` | Your study sessions, starting one, and sharing or taking back your location | Logged-in users, members only |
 
-Parameters, example requests and responses, validation rules and every error status are documented in **[docs/api.md](docs/api.md)**.
+The parameters, example requests and responses, validation rules and every error status are in **[docs/api.md](docs/api.md)**.
 
 ## Data sources and licences
 
@@ -309,103 +321,109 @@ Parameters, example requests and responses, validation rules and every error sta
 | --- | --- | --- |
 | Libraries | Dublin City Council, [Libraries DCC](https://data.smartdublin.ie/dataset/dublin-city-libraries) (Smart Dublin) | CC BY |
 | Administrative areas | Dublin City Council, [Administrative Areas DCC](https://data.smartdublin.ie/dataset/administrative-areas-dcc) | CC BY |
-| Cafés, and café opening hours | © OpenStreetMap contributors, via the Overpass API | ODbL 1.0 |
-| Library opening hours | © OpenStreetMap contributors (library records matched to the council's libraries), via the Overpass API | ODbL 1.0 |
+| Cafés, and café opening hours | © OpenStreetMap contributors, through the Overpass API | ODbL 1.0 |
+| Library opening hours | © OpenStreetMap contributors (library records matched to the council's libraries), through the Overpass API | ODbL 1.0 |
 | Campus starting points | © OpenStreetMap contributors (element IDs recorded in `spaces/universities.py`) | ODbL 1.0 |
-| Map tiles | © OpenStreetMap contributors, OpenStreetMap tile server | Attribution required; [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
+| Map tiles | © OpenStreetMap contributors, OpenStreetMap tile server | Attribution required, [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) |
 | Nunito font | The Nunito Project Authors (`spaces/static/spaces/fonts/OFL.txt`) | SIL Open Font License 1.1 |
 | Leaflet 1.9.4 (self-hosted) | Volodymyr Agafonkin and contributors (`spaces/static/spaces/vendor/leaflet/LICENSE`) | BSD 2-Clause |
 | Bootstrap 5.3.3 CSS (self-hosted) | The Bootstrap Authors (`spaces/static/spaces/vendor/bootstrap/LICENSE`) | MIT |
 | App icon | Drawn for StudySmart (`spaces/static/spaces/icons/icon.svg`) | Part of this project |
 
-The data is synced from these sources' live APIs (`sync_sources`), and each record keeps its source, licence and retrieval time. The October 2026 snapshots are also committed in `data/raw/`, with SHA-256 checksums, retrieval times, licences and the live API settings in `data/source-manifest.json`. Source choices, facility-tag mapping, identity handling and data-quality limitations are documented in **[docs/data-sources.md](docs/data-sources.md)**.
+The data is synced from these sources' live APIs with `sync_sources`, and every record keeps its source, licence and the time it was downloaded. The October 2026 snapshots are also committed in `data/raw/`, and `data/source-manifest.json` holds their SHA-256 checksums, download times, licences and the live API settings. How I chose the sources, how the facility tags are mapped, how records keep the same ID, and the data quality problems are all written up in **[docs/data-sources.md](docs/data-sources.md)**.
 
 ## Known limitations and future improvements
 
 **Data**
 
-- Facility data is sparse and source-reported: in the October snapshot, of 633 cafés, 91 confirm indoor seating, 29 Wi-Fi and 1 power outlets; all library facilities are unknown. Seating values are not live availability.
-- Power outlets and laptop permission are stored and available through the API, but the map page does not show them: almost no source records them, so nearly every record would read "Unknown".
-- Coverage is the Dublin City Council area only. UCD Belfield is outside it, so the app shows a coverage note for that campus.
-- The data is only as current as its sources: the council's library list was last reviewed in 2021, even though it is fetched nightly. Records that disappear from a source are not deleted automatically, so a café that closes stays until an administrator removes it. New library or area names need a reviewed entry in the identity maps in `data/` before they are imported. Some café positions are approximate centres of buildings (`location_method = osm_center`).
-- There is no "quiet environment" information in any source, so there is no such filter.
-- Opening hours are recorded for about a third of cafés and 14 of 24 libraries; the rest show "Hours unknown" and are never treated as closed. Public and school holidays are not taken into account, and hours that the parser cannot read fully (for example `sunrise-sunset` or `10:30+`) are treated as unknown. Results shown offline keep the open or closed status from when they were saved.
+- Facility data is thin and comes from the sources themselves. In the October snapshot, out of 633 cafés, 91 confirm indoor seating, 29 confirm Wi-Fi and only 1 confirms power outlets, and every library facility is unknown. Seating also doesn't mean a seat is free right now.
+- Power outlets and laptop permission are stored and can be filtered through the API, but the map page doesn't show them. Almost no source records them, so nearly every place would just say "Unknown".
+- It only covers the Dublin City Council area. UCD Belfield is outside it, so the app shows a coverage note when you pick that campus.
+- The data is only as up to date as its sources. The council's library list was last reviewed in 2021, even though it is downloaded every night. Records that disappear from a source aren't deleted automatically, so a café that closes stays on the map until an administrator removes it. A new library or area name needs a reviewed entry in the identity maps in `data/` before it can be imported. Some café positions are the centre of a building rather than the door (`location_method = osm_center`).
+- None of the sources say anything about how quiet a place is, so there is no "quiet" filter.
+- Opening hours are recorded for about a third of the cafés and 14 of the 24 libraries. The rest say "Hours unknown" and are never treated as closed. Public and school holidays aren't taken into account, and hours the parser can't fully read (for example `sunrise-sunset` or `10:30+`) count as unknown. Results shown offline keep whatever open or closed status they had when they were saved.
 
 **Application**
 
-- Facility counts on the filters reflect the moment the page loaded.
-- Walking times are straight-line estimates at 1.3 m/s, so a walk around a river or a block takes longer. They do not update as you move: run the search again from your new location.
-- Choosing an arbitrary map point needs a pointer or touch; keyboard users can choose a campus, their location or a marker.
-- Accounts have no password change or reset, because no email address is stored. An administrator can set a new password in the admin.
-- Geolocation needs a secure origin, so it works on `localhost` but not when the site is opened from another device over plain HTTP.
-- Study sessions: nobody can leave or end a session early, or invite more people after it starts. Other members' changes appear within 20 seconds, not instantly. Walking times are straight-line estimates. In *Pick on map* mode, tapping a marker does nothing; tap the map beside it.
-- Rate limits are counted per client address, so several people behind one shared network address (for example campus Wi-Fi) share one limit of 300 requests per minute.
-- Offline, the map has no background: OpenStreetMap tiles are not cached, because the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow bulk or offline caching. New searches need a connection, because PostGIS on the server does the spatial work. Only the last search with results is kept, and it is kept in that browser only.
-- The service worker and installing the app need HTTPS or `localhost`; from another device over plain HTTP the site works as a normal web page.
-- The local setup is served over plain HTTP on `localhost`. The live site uses HTTPS; see [Deployment beyond local development](#deployment-beyond-local-development).
-- The live site is one virtual machine with no automatic database backups and no monitoring.
+- The facility counts on the filters are from when the page loaded.
+- Walking times are straight-line estimates at 1.3 m/s, so if you have to go around a river or a block it will take longer. They also don't update as you walk, so you need to search again from your new location.
+- Picking any point on the map needs a mouse or touch. Keyboard users can still pick a campus, their location or a marker.
+- You can't change or reset your password, because no email address is stored. An administrator can set a new one in the admin.
+- Geolocation only works on a secure origin. It works on the live site and on `localhost`, but not if you open a local copy from another device over plain HTTP.
+- Study sessions: you can't leave or end a session early, or invite more people once it has started. Other people's changes show up within 20 seconds rather than instantly. Walking times are straight-line estimates. In *Pick on map* mode, tapping a marker does nothing, so you have to tap the map beside it.
+- Rate limits are counted per IP address, so a group of people on one shared connection (like campus Wi-Fi) share a single limit of 300 requests per minute.
+- Offline, the map has no background. OpenStreetMap tiles aren't cached because the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) doesn't allow bulk or offline caching. New searches also need a connection, because PostGIS on the server does the spatial work. Only the last search with results is kept, and only in that browser.
+- The service worker and installing the app need HTTPS or `localhost`. If you open a local copy from another device over plain HTTP, it still works as a normal web page.
+- The local setup uses plain HTTP on `localhost`. The live site uses HTTPS (see [Deployment beyond local development](#deployment-beyond-local-development)).
+- The live site is a single virtual machine, with no automatic database backups and no monitoring.
 
-**Possible improvements:** facility reports from users with moderation; walking times along streets instead of straight lines; wider coverage beyond Dublin City Council; a geography column or projected index for index-assisted radius searches at larger scale; and a larger production deployment as outlined in [docs/deployment.md](docs/deployment.md#production-and-cloud-deployment).
+**Things I would add next**
+
+- Facility reports from users, with moderation.
+- Walking times along real streets instead of straight lines.
+- Coverage beyond Dublin City Council.
+- A geography column or projected index, so radius searches can use an index if the data gets much bigger.
+- A bigger production setup, like the one outlined in [docs/deployment.md](docs/deployment.md#production-and-cloud-deployment).
 
 ## Troubleshooting
 
 | Problem | Solution |
 | --- | --- |
-| The map page loads but the map is blank and `map.js` returns 404 | Nginx serves files that `collectstatic` copied to the `static_data` volume when `web` started. Check that both services are up with `docker compose ps`, and look for errors with `docker compose logs web nginx`. Run `docker compose restart web` to collect the files again. |
+| The map page loads but the map is blank and `map.js` returns 404 | Nginx serves the files that `collectstatic` copied to the `static_data` volume when `web` started. Check both services are up with `docker compose ps`, and look for errors with `docker compose logs web nginx`. Running `docker compose restart web` collects the files again. |
 | 502 Bad Gateway | Gunicorn is still starting or has stopped. Wait a few seconds, then check `docker compose logs web`. |
-| Map tiles show "Access blocked" | The browser is not sending a `Referer` header. The main map requests one with `referrerPolicy`, and Nginx allows one on `/admin/` pages for the map widget. Hard-refresh (Ctrl+F5), because the browser may have cached the blocked tiles. |
-| Changes to code are not picked up | Gunicorn does not reload changed code, and changed JavaScript and CSS must be collected again: run `docker compose restart web`. Browsers check for a newer static file each time, and an open map page reloads once when a new service worker takes over, so a hard refresh is not needed. |
+| Map tiles say "Access blocked" | The browser isn't sending a `Referer` header. The main map asks for one with `referrerPolicy`, and Nginx allows one on `/admin/` pages for the map widget. Do a hard refresh (Ctrl+F5), because the browser may have cached the blocked tiles. |
+| Code changes don't show up | Gunicorn doesn't reload changed code, and changed JavaScript and CSS have to be collected again, so run `docker compose restart web`. Browsers check for a newer static file every time, and an open map page reloads once when a new service worker takes over, so you don't need a hard refresh. |
 | `Set DJANGO_SECRET_KEY …` or a similar error on start | `.env` is missing a value or still has a `change-me` placeholder. |
-| Port 8000 or 5050 is in use | Stop the other service, or change the host side of the port mapping. |
-| Network subnet overlaps | Set another private range in `DOCKER_SUBNET`, then `docker compose down` and `docker compose up -d` (data is kept). |
-| Database password change has no effect | `POSTGRES_*` values are only applied when the volume is first created. |
-| Import says areas are missing | Run `sync_sources` (it loads areas first on an empty database), or `import_administrative_areas --repair-invalid` before the library and café imports. |
-| A live sync fails | See the error in the admin under *Sync runs*. The data already stored is unchanged. Public Overpass servers are often busy, so try again later, or use `--snapshot`. |
-| Logs | `docker compose logs --tail 50 nginx web db pgadmin` (remove secrets before sharing). |
+| Port 8000 or 5050 is already in use | Stop the other program, or change the host side of the port mapping. |
+| Network subnet overlaps | Set a different private range in `DOCKER_SUBNET`, then run `docker compose down` and `docker compose up -d` (your data is kept). |
+| Changing the database password does nothing | The `POSTGRES_*` values are only used the first time the volume is created. |
+| An import says areas are missing | Run `sync_sources` (it loads the areas first on an empty database), or run `import_administrative_areas --repair-invalid` before the library and café imports. |
+| A live sync fails | The error is in the admin under *Sync runs*, and the data already stored isn't touched. The public Overpass servers are often busy, so try again later or use `--snapshot`. |
+| Logs | `docker compose logs --tail 50 nginx web db pgadmin` (remove any secrets before sharing them). |
 
 ## Deployment beyond local development
 
-Locally, the Compose setup uses **production-style serving**: Nginx in front of Gunicorn with `DJANGO_DEBUG=False`, over plain HTTP and listening only on `127.0.0.1`.
+Locally, the Compose setup already serves the app the way production would: Nginx in front of Gunicorn with `DJANGO_DEBUG=False`. It just uses plain HTTP and only listens on `127.0.0.1`.
 
-The live site at **https://studysmart.duckdns.org** runs the same stack on an Azure for Students virtual machine, with [docker-compose.prod.yml](docker-compose.prod.yml) layered on top. Nginx publishes ports 80 and 443, and port 80 only redirects to HTTPS. Certbot keeps a Let's Encrypt certificate renewed. `DJANGO_HTTPS=True` turns on secure cookies, HSTS and the HTTPS redirect. The database and Gunicorn have no public port, and pgAdmin is reached only through an SSH tunnel. Cron runs the nightly sync and deletes expired study sessions every 15 minutes.
+The live site at **https://studysmart.duckdns.org** runs the same stack on an Azure for Students virtual machine, with [docker-compose.prod.yml](docker-compose.prod.yml) added on top. Nginx opens ports 80 and 443, and port 80 only redirects to HTTPS. Certbot keeps a free Let's Encrypt certificate renewed. `DJANGO_HTTPS=True` turns on secure cookies, HSTS and the HTTPS redirect. The database and Gunicorn aren't reachable from outside, and pgAdmin can only be reached through an SSH tunnel. Cron runs the nightly sync and deletes expired study sessions every 15 minutes.
 
-The step-by-step server setup is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**, together with the security review, the clean-install procedure, the persistence check and what a larger production deployment would still need (a restricted database role, managed secrets and backups).
+The full server setup, step by step, is in **[docs/deployment.md](docs/deployment.md#cloud-deployment-on-azure)**, along with the security review, the clean install test, the data persistence check, and what a bigger production deployment would still need (a restricted database role, managed secrets and backups).
 
 ## Development process
 
-The work was planned as GitHub Issues and delivered one issue per feature branch, merged into `main` through pull requests:
+I planned the work as GitHub Issues and did each one on its own feature branch, merged into `main` with a pull request:
 
 | Issue | Delivered |
 | --- | --- |
-| #1 Django and Docker environment | Compose services, PostGIS connection, environment-based secrets |
-| #2 PostGIS models and data import | Models, migrations, spatial indexes, repeatable imports |
+| #1 Django and Docker environment | Compose services, PostGIS connection, secrets from environment variables |
+| #2 PostGIS models and data import | Models, migrations, spatial indexes, imports that can be re-run |
 | #3 CRUD REST API | Serializers, permissions, validation, filters |
 | #4 Spatial search and area analysis | Radius, nearest and containment queries |
 | #5 Interactive Leaflet map | Map page, popups, boundary overlay |
 | #6 Search and filter interface | Searches, filters, facility handling |
-| #7 Testing and security | Test coverage gaps, security review |
-| #15 Frontend redesign | Three-step search flow, result cards, responsive layout |
-| #8 Documentation and final verification | This documentation and the final checks |
+| #7 Testing and security | Filling gaps in the tests, security review |
+| #15 Frontend redesign | Three-step search, result cards, responsive layout |
+| #8 Documentation and final verification | The documentation and final checks |
 
 The second part of the project (CA2) followed the same process:
 
 | Issue | Delivered |
 | --- | --- |
 | #24 API hardening | Pagination of the study-space list, rate limits |
-| #23 Progressive Web App | Manifest, icons, service worker, offline page and last search offline |
+| #23 Progressive Web App | Manifest, icons, service worker, offline page and the last search offline |
 | #26 Live API sync | `sync_sources` from CKAN, WFS and Overpass, the sync log and *Refresh now* in the admin |
-| #27 Opening hours | Opening hours from OpenStreetMap, the *Open now* filter |
-| #25 Cloud deployment | Azure virtual machine, HTTPS with Let's Encrypt, nightly sync by cron |
-| #28 User accounts | Sign-up and login with username and password, failed-login limit, account deletion |
+| #27 Opening hours | Opening hours from OpenStreetMap and the *Open now* filter |
+| #25 Cloud deployment | Azure virtual machine, HTTPS with Let's Encrypt, nightly sync with cron |
+| #28 User accounts | Sign-up and login with a username and password, failed-login limit, deleting your account |
 | #29 Friends | Requests by whole username, accept, reject and remove |
 | #30 Study sessions | Sessions with friends and the fairest meeting place in PostGIS |
 | #41 App redesign | Full-screen map, floating panel, phone bottom sheet and tab bar |
-| #31 Walking times | Walking times next to every distance (the planned walking-area buffer was replaced, see below) |
-| #32 Documentation | This documentation, final deployment and demonstration |
+| #31 Walking times | Walking times next to every distance (this replaced the planned walking-area buffer, see below) |
+| #32 Documentation | This documentation, the final deployment and the demo |
 
-#31 first planned a shaded walking-area buffer around the starting point. Around a single point a straight-line buffer is a circle, so it would have repeated the radius search. Walking times on every result were built instead.
+For #31 I first planned to shade a walking-area buffer around the starting point. But a straight-line buffer around a single point is just a circle, so it would have been the radius search again under a different name. I added walking times to every result instead, which is more useful.
 
-Continuous integration, a verified clean installation and the engineering decisions are recorded in [docs/testing.md](docs/testing.md), [docs/deployment.md](docs/deployment.md) and [docs/architecture.md](docs/architecture.md#design-decisions). 
+The CI setup, the clean install test and the main engineering decisions are written up in [docs/testing.md](docs/testing.md), [docs/deployment.md](docs/deployment.md) and [docs/architecture.md](docs/architecture.md#design-decisions).
 
 #### AI Contribution
 AI coding agents were used in this project to assist the development of this project. For various tasks, I set the tasks and requirements, and the instructions file required my approval before substantial changes and before any commit, push or merge. I remain responsible for reviewing, understanding and being able to explain all of the submitted work.
@@ -429,6 +447,11 @@ Claude Code
 - Area line on the map page: added the line under the search results that names the areas a search reaches.
 - Tests and documentation: wrote the tests for this work and updated the README and docs/ to match, including th
 
+#### How I used AI in CA2
+
+For CA2 I used Claude Code as a coding assistant, one GitHub Issue at a time. For each issue it helped me come up with a plan based on what I wanted to do, and it didn't change anything until I approved that plan. I made every decision in regards to the code, reviewed each change, ran the tests, and committed, pushed and merged everything myself.
+
+
 ## Attribution
 
-Library and area data © Dublin City Council (CC BY). Café and campus data © OpenStreetMap contributors (ODbL). Map tiles © OpenStreetMap contributors. Leaflet, Bootstrap and Django are used under their respective open-source licences. Nunito is used under the SIL Open Font License.
+Library and area data © Dublin City Council (CC BY). Café and campus data © OpenStreetMap contributors (ODbL). Map tiles © OpenStreetMap contributors. Leaflet, Bootstrap and Django are used under their own open-source licences. Nunito is used under the SIL Open Font License.

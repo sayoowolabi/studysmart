@@ -7,16 +7,16 @@ StudySmart's Docker Compose setup is a **reproducible local environment with pro
 | Service | Image | Host port | Data |
 | --- | --- | --- | --- |
 | `nginx` | `nginx:1.30.6-alpine` with [nginx/default.conf](../nginx/default.conf) | `127.0.0.1:8000` | Named volume `studysmart_static_data`, read-only |
-| `web` | Built from the [Dockerfile](../Dockerfile): Python 3.12 slim with GDAL, GEOS and PROJ; `collectstatic`, then Gunicorn with 3 workers; unprivileged `django` user | none (port 8000 inside the network) | Source code bind-mounted at `/app`; `studysmart_static_data` at `/app/staticfiles` |
+| `web` | Built from the [Dockerfile](../Dockerfile): Python 3.12 slim with GDAL, GEOS and PROJ. Runs `collectstatic`, then Gunicorn with 3 workers, as the unprivileged `django` user | none (port 8000 inside the network) | Source code bind-mounted at `/app`, and `studysmart_static_data` at `/app/staticfiles` |
 | `db` | `postgis/postgis:17-3.6` | none | Named volume `studysmart_postgres_data` |
 | `pgadmin` | `dpage/pgadmin4:9.18.0` | `127.0.0.1:5050` | Named volume `studysmart_pgadmin_data` |
 
-- **Network:** a dedicated bridge network, `studysmart_network`, with a configurable private subnet (`DOCKER_SUBNET`). Services reach each other by name (`web`, `db`); no container address is hard-coded. Nginx looks up `web` through Docker's DNS on each request, so recreating `web` does not leave it with an old address.
-- **Start order:** `db` has a `pg_isready` health check; `web` and `pgadmin` start only once it is healthy; `nginx` starts after `web`. Migrations are run explicitly, not on every start.
+- **Network:** a dedicated bridge network, `studysmart_network`, with a configurable private subnet (`DOCKER_SUBNET`). Services find each other by name (`web`, `db`), so no container address is hard-coded. Nginx looks up `web` through Docker's DNS on each request, so recreating `web` does not leave it with an old address.
+- **Start order:** `db` has a `pg_isready` health check, and `web` and `pgadmin` only start once it is healthy. `nginx` starts after `web`. Migrations are run explicitly, not on every start.
 - **Static files:** `web` runs `collectstatic` on each start, copying the app, admin and API files into the `static_data` volume. Nginx serves them from there with a 7-day cache lifetime. File names have no content hash, so a longer lifetime or `immutable` could leave visitors with stale JavaScript.
 - **Code changes:** Gunicorn does not reload code. After changing Python, JavaScript or CSS, run `docker compose restart web`.
-- **Configuration:** Compose passes only the variables each service needs from `.env`; `docker compose config` fails with a clear message if a required one is missing. Django refuses to start with a missing or placeholder secret.
-- **Data:** the source snapshots are part of the repository (`data/raw/`) and reach the container through the bind mount; they are excluded from the image.
+- **Configuration:** Compose only passes each service the variables it needs from `.env`, and `docker compose config` fails with a clear message if a required one is missing. Django refuses to start with a missing or placeholder secret.
+- **Data:** the source snapshots are part of the repository (`data/raw/`) and reach the container through the bind mount. They are left out of the image.
 
 ## Clean installation verification
 
@@ -39,13 +39,13 @@ This gives the test its own containers, network and volumes. The same approach c
 | Step | Result |
 | --- | --- |
 | `docker compose config --quiet`, `build web` | Passed |
-| `up -d db pgadmin`, `run --rm web … migrate`, `up -d web` | Database healthy; all migrations applied |
+| `up -d db pgadmin`, `run --rm web … migrate`, `up -d web` | Database healthy, all migrations applied |
 | `import_administrative_areas --repair-invalid` (dry run, then real), `import_libraries`, `import_cafes` | 5 areas, 24 libraries and 633 cafés created (408 OSM cafés outside the area and 49 unnamed ones reported and skipped) |
-| The three imports again | Everything `unchanged`; no duplicates |
-| `check --database default`, `pip check` | No issues; no broken requirements |
+| The three imports again | Everything `unchanged`, no duplicates |
+| `check --database default`, `pip check` | No issues, no broken requirements |
 | `test spaces --shuffle` | 129 tests passed |
 | Browser tests against port 28000 | 39 of 39 passed |
-| HTTP checks of every route | Page, API root, list, detail, filters, nearby, nearest, areas and coverage 200; invalid filter and radius 400; unknown ID and no nearest match 404; anonymous writes 403; write to coverage 405; admin redirects to login; pgAdmin login page 200 |
+| HTTP checks of every route | 200 for the page, API root, list, detail, filters, nearby, nearest, areas and coverage. 400 for an invalid filter or radius. 404 for an unknown ID or no nearest match. 403 for anonymous writes. 405 for a write to coverage. The admin redirects to login, and the pgAdmin login page gives 200 |
 
 Nothing needed from outside the repository was found: code, migrations, data snapshots, checksums and identity maps are all in Git. The first build needs internet access for the base images and Python packages.
 
@@ -57,12 +57,12 @@ On **2026-11-02** the stack was rebuilt from empty volumes in the development ch
 | --- | --- |
 | Imports | 5 areas, 24 libraries and 633 cafés created |
 | `/`, `/about/`, `/api/`, `/api/spaces/nearby/?lat=53.34371&lng=-6.25443&radius=1000` | 200 (250 spaces nearby) |
-| `/static/spaces/js/map.js`, the font, and the admin, GeoDjango and DRF static files | 200 with correct content types; 7-day cache headers |
-| Response headers on pages, static files and 404s | `Server: nginx` with no version; `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` each sent once |
+| `/static/spaces/js/map.js`, the font, and the admin, GeoDjango and DRF static files | 200 with the right content types and 7-day cache headers (later changed to `no-cache`, see [architecture.md](architecture.md#design-decisions)) |
+| Response headers on pages, static files and 404s | `Server: nginx` with no version. `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` each sent once |
 | `Host: evil.example` | 400 |
-| `web` has no host port; recreating `web` | No published port; Nginx reached the new container without a restart |
-| Admin login in a headless browser and with `curl`, including the CSRF `Origin` check | Logged in; pages styled; map widget showed OpenStreetMap tiles |
-| API create and delete with a session and CSRF token; anonymous create | 201 and 204; 403 |
+| `web` has no host port, and recreating `web` | No published port, and Nginx reached the new container without a restart |
+| Admin login in a headless browser and with `curl`, including the CSRF `Origin` check | Logged in, pages styled, and the map widget showed OpenStreetMap tiles |
+| API create and delete with a session and CSRF token, and an anonymous create | 201 and 204, and 403 for the anonymous create |
 | `check --deploy` | Only `security.W004`, `W008`, `W012` and `W016`, which need HTTPS |
 
 ## Data persistence
@@ -87,12 +87,12 @@ Named volumes are not backups. A backup can be taken with `docker compose exec d
 | Area | Implementation |
 | --- | --- |
 | Secrets | Only in environment variables from `.env`, which is ignored by Git and Docker and has never been committed. Django stops if `DJANGO_SECRET_KEY` or a database setting is missing or still a `change-me` placeholder |
-| Debug and hosts | `DEBUG` defaults to off and accepts only `True`/`False`. Allowed hosts default to `localhost`, `127.0.0.1` and `[::1]`; other `Host` headers get 400 |
-| Authentication | Django sessions with CSRF protection; HTTP Basic disabled; writes need the matching model permission. User accounts (`/accounts/`) store only a username and a PBKDF2 password hash, checked by Django's password validators. After 5 failed logins a username and IP address pair is blocked for 15 minutes. Logout and account deletion are POST only with a CSRF token, and deletion asks for the password again. Ordinary users get read-only API access, like visitors |
-| API | Only the study-space list and detail accept writes; searches and area endpoints are read-only. Inputs are validated by serializers and the model's `full_clean()`; provenance fields are read-only |
-| Network | The database and Gunicorn have no host port; Nginx and pgAdmin listen on `127.0.0.1` only (on the Azure server, Nginx publishes 80 and 443 and pgAdmin stays on `127.0.0.1`); the web container runs as an unprivileged user |
+| Debug and hosts | `DEBUG` defaults to off and accepts only `True`/`False`. Allowed hosts default to `localhost`, `127.0.0.1` and `[::1]`, and any other `Host` header gets a 400 |
+| Authentication | Django sessions with CSRF protection, HTTP Basic turned off, and writes need the matching model permission. User accounts (`/accounts/`) store only a username and a PBKDF2 password hash, checked by Django's password validators. After 5 failed logins a username and IP address pair is blocked for 15 minutes. Logout and account deletion are POST only with a CSRF token, and deletion asks for the password again. Ordinary users get read-only API access, like visitors |
+| API | Only the study-space list and detail accept writes. Searches and area endpoints are read-only. Input is validated by the serializers and the model's `full_clean()`, and provenance fields are read-only |
+| Network | The database and Gunicorn have no host port. Nginx and pgAdmin only listen on `127.0.0.1` (on the Azure server, Nginx publishes 80 and 443 and pgAdmin stays on `127.0.0.1`). The web container runs as an unprivileged user |
 | Nginx | The only entry point to the site. Hides its version (`server_tokens off`), limits request bodies to 5 MB, and mounts only the static files (read-only), so it cannot read the source code or `.env`. Passes `Host`, `X-Forwarded-For` and `X-Forwarded-Proto` to Django, which still checks `Host` against the allowed hosts |
-| Browser | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, or `strict-origin-when-cross-origin` on `/admin/` so that the map widget's OpenStreetMap tiles are not blocked (set by Nginx on every response, replacing Django's copies so that each is sent once), `Cross-Origin-Opener-Policy: same-origin` (from Django); API text inserted with `textContent`; the admin's *Refresh now* button is for superusers only and needs a POST with a CSRF token; sync downloads use a fixed timeout, a size limit and a plain `User-Agent` with no personal details; Leaflet and Bootstrap served from the site itself, so no third-party script runs on the page |
+| Browser | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, or `strict-origin-when-cross-origin` on `/admin/` so that the map widget's OpenStreetMap tiles are not blocked (set by Nginx on every response, replacing Django's copies so that each is sent once), `Cross-Origin-Opener-Policy: same-origin` (from Django). API text is inserted with `textContent`. The admin's *Refresh now* button is for superusers only and needs a POST with a CSRF token. Sync downloads use a fixed timeout, a size limit and a plain `User-Agent` with no personal details. Leaflet and Bootstrap are served from the site itself, so no third-party script runs on the page |
 | Service worker | Never handles `/api/`, `/admin/` or `/accounts/`, or other sites and non-GET requests, so search results, admin pages and session pages are never stored in the browser's cache. `/sw.js` is sent with `Cache-Control: no-cache` so browsers always check for a new version |
 
 The main permission, login and header rules are covered by tests (see [testing.md](testing.md)). `manage.py check --deploy` with `DJANGO_DEBUG=False` (2026-11-02) reports:
@@ -114,7 +114,7 @@ StudySmart runs at **https://studysmart.duckdns.org** on an Azure virtual machin
 | `restart: unless-stopped` on every service | The site comes back by itself after a crash or a reboot of the virtual machine |
 | `.env` from [.env.production.example](../.env.production.example) | `DJANGO_HTTPS=True` and the domain as the only allowed host. `COMPOSE_FILE` makes plain `docker compose` use both files |
 
-The database and Gunicorn still have no host port. pgAdmin still listens only on the server's own `127.0.0.1:5050` and is reached through an SSH tunnel.
+Just like the local setup, the database and Gunicorn have no host port, so nothing outside Docker's private network can reach them. pgAdmin only listens on the server's own `127.0.0.1:5050`, and I reach it through an SSH tunnel.
 
 | Setting | Value |
 | --- | --- |
@@ -255,7 +255,16 @@ Run from a laptop against **https://studysmart.duckdns.org** on **2026-12-01**, 
 | Install | The *Install app* button does not appear. Every iPhone browser uses Apple's WebKit engine, which has no `beforeinstallprompt` event. Installed instead with *Share → Add to Home Screen*. The app opens full screen from the home screen icon |
 | Near me (geolocation) | Worked |
 | Offline (flight mode, app reopened) | Showed the last search with the offline banner |
-| Sign up, study session | Not yet built (#28, #30). To test after those are deployed |
+| Sign up, friends, study sessions | Not built yet on 1 December (#28, #29, #30) |
+
+**Second phone test** (the same iPhone, the installed app, 2026-12-07):
+
+| Check | Result |
+| --- | --- |
+| Installed app | Opens full screen from the home screen icon, with the map, bottom sheet and tab bar ([screenshots](../README.md#screenshots)) |
+| Log in | Worked, the account page shows the logged-in user |
+| Friends | Two friends added and one request sent, all shown on the Friends page |
+| Study sessions page | Opens, and lists friends to invite |
 
 ## Production and cloud deployment
 
@@ -268,7 +277,7 @@ The Azure deployment above covers HTTPS, the domain, automatic restarts and the 
 5. **Secrets:** store them in the platform's secret manager instead of a `.env` file.
 6. **Release process:** build the image in CI, run `migrate` as a one-off release step, run `sync_sources` once, and promote the image only when CI is green.
 7. **Nightly sync:** add a cron job on the server, for example `0 3 * * * cd /opt/studysmart && docker compose exec -T web python manage.py sync_sources >> /var/log/studysmart-sync.log 2>&1`. It exits with an error when a source fails, and each run is also recorded under *Sync runs* in the admin.
-8. **Operations:** do not expose pgAdmin publicly; add logging and monitoring. Pagination and rate limiting are already in place (see [api.md](api.md#pagination-and-rate-limits)).
-9. **Map tiles:** OpenStreetMap's public tile servers are not intended for heavy production traffic; use a commercial or self-hosted tile service at scale.
+8. **Operations:** don't expose pgAdmin publicly, and add logging and monitoring. Pagination and rate limiting are already in place (see [api.md](api.md#pagination-and-rate-limits)).
+9. **Map tiles:** OpenStreetMap's public tile servers aren't meant for heavy production traffic, so a bigger deployment would need a commercial or self-hosted tile service.
 
 (This document was made with assistance from OpenAI Codex)

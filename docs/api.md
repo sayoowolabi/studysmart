@@ -3,8 +3,8 @@
 The API is built with Django REST Framework. 
 
 - **Base URL (local):** `http://localhost:8000`
-- **Format:** JSON. Opening an endpoint in a browser shows DRF's browsable API; append `?format=json` or `.json` (for example `/api/spaces.json`) to force JSON.
-- **Coordinates:** EPSG:4326 decimal degrees. Study spaces use `latitude` and `longitude` fields; area boundaries use GeoJSON (`[longitude, latitude]`).
+- **Format:** JSON. If you open an endpoint in a browser you get DRF's browsable API. Add `?format=json` or `.json` (for example `/api/spaces.json`) to get plain JSON.
+- **Coordinates:** EPSG:4326 decimal degrees. Study spaces have `latitude` and `longitude` fields, and area boundaries are GeoJSON (`[longitude, latitude]`).
 - **Distances:** metres, calculated by PostGIS.
 
 ## Authentication and permissions
@@ -16,7 +16,7 @@ The API is built with Django REST Framework.
 | `PATCH /api/spaces/{id}/` | Users with `spaces.change_studyspace` |
 | `DELETE /api/spaces/{id}/` | Users with `spaces.delete_studyspace` |
 | Everything under `/api/friends/` | Any logged-in user, for their own friends and requests only |
-| Everything under `/api/sessions/` | Any logged-in user to start one; only its members after that |
+| Everything under `/api/sessions/` | Any logged-in user can start one. After that, only its members |
 
 Authentication uses Django sessions: log in at `/admin/`, then use the browsable API, which includes the CSRF token. Writes without a valid CSRF token are rejected. HTTP Basic authentication is disabled because the local stack runs over plain HTTP. Superusers have all permissions.
 
@@ -36,15 +36,15 @@ Authentication uses Django sessions: log in at `/admin/`, then use the browsable
 | GET | [`/api/areas/coverage/`](#get-apiareascoverage) | Libraries and cafés per area |
 | GET | [`/api/areas/intersecting/`](#get-apiareasintersecting) | The area containing a point and the areas within a radius of it |
 | GET | [`/api/sync-status/`](#get-apisync-status) | When the data was last synced from the live source APIs |
-| GET, POST | [`/api/friends/`](#friends) | Your friends and requests; send a request |
+| GET, POST | [`/api/friends/`](#friends) | Your friends and requests, and sending a request |
 | GET | [`/api/friends/search/`](#friends) | Find one person by whole username |
 | POST | [`/api/friends/{id}/accept/`](#friends) | Accept a request |
 | DELETE | [`/api/friends/{id}/`](#friends) | Reject or cancel a request, or remove a friend |
-| GET, POST | [`/api/sessions/`](#study-sessions) | Your current study sessions; start one |
+| GET, POST | [`/api/sessions/`](#study-sessions) | Your current study sessions, and starting one |
 | GET | [`/api/sessions/{id}/`](#study-sessions) | One session and its suggested place |
 | POST, DELETE | [`/api/sessions/{id}/location/`](#study-sessions) | Share or take back your location |
 
-`PUT` is not offered (405); use `PATCH`. The area and sync-status endpoints are read-only.
+`PUT` isn't offered (405), so use `PATCH` instead. The area and sync-status endpoints are read-only.
 
 ## Pagination and rate limits
 
@@ -70,7 +70,7 @@ Over the limit, the API answers `429 Too Many Requests` with a `Retry-After` hea
 
 ### GET /api/
 
-The DRF router's index. It lists the router's endpoint (`spaces`); the area endpoints are separate views and are listed above.
+The DRF router's index. It only lists the router's endpoint (`spaces`). The area endpoints are separate views, listed above.
 
 ```json
 {"spaces": "http://localhost:8000/api/spaces/"}
@@ -117,7 +117,7 @@ Every study-space endpoint returns objects with these fields:
 | `latitude`, `longitude` | Stored together as a PostGIS point |
 | `location_method` | `source_point`, `osm_center` (approximate centre) or `manual` |
 | `indoor_seating`, `outdoor_seating`, `has_wifi`, `has_outlets`, `laptop_allowed` | `true` confirmed, `false` confirmed absent, `null` **unknown** |
-| `facility_import_locked`, `facility_verified_at` | Read-only; set when facilities are corrected |
+| `facility_import_locked`, `facility_verified_at` | Read-only. Set when facilities are corrected |
 | `source_*`, `imported_at` | Read-only provenance and attribution |
 | `opening_hours`, `opening_hours_source` | Read-only. The hours in OpenStreetMap's `opening_hours` format, and where they came from. Empty when not recorded. They are changed by the imports or in the admin, not through the API |
 | `opening_status` | Read-only, worked out for the moment of the request in Dublin time. `open` is `true`, `false`, or `null` when the hours are unknown or cannot be read. `closes_at` is when an open place next closes (`null` if it never closes, as for 24/7). `opens_at` is when a closed place next opens within a week. Both are ISO 8601 with the Dublin offset |
@@ -133,8 +133,8 @@ Lists study spaces, ordered by name, 100 per page (see [Pagination and rate limi
 | Query parameter | Values | Effect |
 | --- | --- | --- |
 | `type` | `library`, `cafe` | Only that type |
-| `indoor_seating`, `outdoor_seating`, `has_wifi`, `has_outlets`, `laptop_allowed` | `true`, `false`, `unknown` (case-insensitive) | `true` matches only confirmed values; `unknown` matches only unknown |
-| `facilities_apply_to` | `library`, `cafe` | Applies the facility filters to that type only; other types are returned whatever their facilities. Without it, facility filters apply to every type. No effect without a facility filter |
+| `indoor_seating`, `outdoor_seating`, `has_wifi`, `has_outlets`, `laptop_allowed` | `true`, `false`, `unknown` (case-insensitive) | `true` only matches confirmed values, and `unknown` only matches unknown ones |
+| `facilities_apply_to` | `library`, `cafe` | Applies the facility filters to that type only. Other types come back whatever their facilities are. Without it, facility filters apply to every type. No effect without a facility filter |
 | `open_now` | `true`, `false` | `true` leaves out spaces that are **known to be closed** at this moment in Dublin. Spaces whose hours are unknown are kept, so unknown is never treated as closed. PostgreSQL checks for an `OpeningPeriod` row covering the current weekday and minute, before ordering and `LIMIT`, so `nearest` finds the nearest space that is not closed |
 
 Filters combine with AND. The map page sends `facilities_apply_to=cafe`, so its café filters never remove libraries: `GET /api/spaces/?indoor_seating=true&facilities_apply_to=cafe` returns the cafés with confirmed indoor seating plus every library. Example: `GET /api/spaces/?type=cafe&indoor_seating=true` returns the 91 cafés with confirmed indoor seating.
@@ -158,7 +158,7 @@ Study spaces within a radius of a point, nearest first. PostGIS: `ST_DistanceSph
 | `radius` | yes | Metres, greater than 0, at most 10,000 |
 | `type`, facility and `open_now` filters | no | As for `/api/spaces/` |
 
-`GET /api/spaces/nearby/?lat=53.34371&lng=-6.25443&radius=300&type=cafe&indoor_seating=true` (Trinity College Dublin; 12 results, first shown):
+`GET /api/spaces/nearby/?lat=53.34371&lng=-6.25443&radius=300&type=cafe&indoor_seating=true` (Trinity College Dublin, 12 results, first one shown):
 
 ```json
 [
@@ -186,7 +186,7 @@ No matches returns `200 []`.
 
 ### GET /api/spaces/nearest/
 
-The single closest study space matching the filters, with no distance limit. PostGIS: `ST_DistanceSphere` with `LIMIT 1`. Parameters are `lat` and `lng` (required, as above) and the optional `type` and facility filters. Filters are applied before the nearest is chosen. `line` is the GeoJSON line from the search point to the match, built by PostGIS (`ST_MakeLine`) in the same query; the map draws it.
+The single closest study space matching the filters, with no distance limit. PostGIS: `ST_DistanceSphere` with `LIMIT 1`. Parameters are `lat` and `lng` (required, as above) and the optional `type` and facility filters. Filters are applied before the nearest is chosen. `line` is the GeoJSON line from the search point to the match, built by PostGIS (`ST_MakeLine`) in the same query, and the map draws it.
 
 `GET /api/spaces/nearest/?lat=53.34371&lng=-6.25443&type=library`:
 
@@ -214,7 +214,7 @@ If nothing matches, it returns 404:
 
 ### POST /api/spaces/
 
-Creates a study space. `name`, `space_type`, `latitude` and `longitude` are required; `address`, `description` and the facilities are optional (facilities default to unknown). The record is always created as `source_kind = "manual"`: read-only fields sent by the client (such as `source_kind`, `source_id` or `facility_import_locked`) are ignored.
+Creates a study space. `name`, `space_type`, `latitude` and `longitude` are required. `address`, `description` and the facilities are optional, and facilities default to unknown. The record is always created as `source_kind = "manual"`, and any read-only fields the client sends (such as `source_kind`, `source_id` or `facility_import_locked`) are ignored.
 
 ```json
 {"name": "Example Study Room", "space_type": "library", "latitude": 53.3438, "longitude": -6.2546, "address": "Example address"}
@@ -285,7 +285,7 @@ With no areas imported, `features` is an empty list.
 
 ### GET /api/areas/coverage/
 
-Library and café counts for each area, ordered by name. PostGIS: `ST_CoveredBy` (a space on a shared boundary counts in both areas; spaces outside every area are not counted). These are dataset-wide counts and are not affected by any filter.
+Library and café counts for each area, ordered by name. PostGIS: `ST_CoveredBy`. A space on a shared boundary counts in both areas, and spaces outside every area aren't counted. These counts cover the whole dataset and no filter changes them.
 
 ```json
 [
@@ -323,7 +323,7 @@ PostGIS builds the circle with `ST_Buffer` on the point cast to `geography`, so 
 
 - `intersecting_areas` is ordered by name and includes the containing area.
 - A point outside every area returns `"containing_area": null`. Its circle may still reach an area, as for UCD Belfield. If it reaches none, `intersecting_areas` is `[]`.
-- A point exactly on a shared boundary is covered by both areas; `containing_area` is the first by name.
+- A point exactly on a shared boundary is covered by both areas, so `containing_area` is the first one by name.
 - PostGIS approximates the circle with a polygon, so its edge can fall up to about 0.5% short of the radius.
 - Study-space filters do not apply, and the response says nothing about study spaces: an area can be reached even if no study space there is within the radius.
 
@@ -386,7 +386,7 @@ The suggested place is the one where the longest trip is shortest. Trips are rou
 
 ## Errors
 
-Validation errors use DRF's standard shape, `{"field": ["message"]}`; other errors use `{"detail": "message"}`.
+Validation errors use DRF's standard shape, `{"field": ["message"]}`, and other errors use `{"detail": "message"}`.
 
 | Status | When | Example response |
 | --- | --- | --- |

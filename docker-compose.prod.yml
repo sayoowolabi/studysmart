@@ -1,6 +1,6 @@
 # Changes for the cloud server, layered on top of docker-compose.yml.
 # On the server, COMPOSE_FILE in .env makes plain "docker compose" use both files.
-# The database and Gunicorn still have no host port. pgAdmin stays on the server's own
+# Like the local setup, the database and Gunicorn have no host port. pgAdmin stays on the server's own
 # 127.0.0.1:5050, which is reached only through an SSH tunnel (see docs/deployment.md).
 
 services:
