@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 

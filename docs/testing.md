@@ -76,7 +76,7 @@ The script exits with code 1 if anything fails. The optional settings are `STUDY
 - Starting a session from the sessions page with a friend ticked, which opens the session's page.
 - *Exact spot* unticked when the page loads, and nothing on the map before anyone shares.
 - *Share my location* with an emulated location, and the friend not getting an exact location unless it's ticked.
-- The friend sharing, and the page **picking it up by itself within 20 seconds**, with the suggested place matching the API.
+- The friend sharing, and the page **picking it up by itself within 5 seconds**, with the suggested place matching the API.
 - A friend who hides their spot showing only a walking time, with no dot and no line, while your own row shows your distance and walking time.
 - **No requests at all for 22 seconds while the tab is hidden** (simulated, because a headless browser has no real tab to switch away from), and a refresh straight away when it's visible again.
 - *Stop sharing* taking the suggestion away, and *Pick on map* sharing a point tapped on the map.

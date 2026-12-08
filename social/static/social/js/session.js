@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /*
  * One study session: a map of the people who shared, the suggested place and the lines to it,
  * with a panel to share or take back your own location.

@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /* The About page. Fills the table of study spaces per area from /api/areas/coverage/, where PostGIS does the counting. */
 import {fetchJson} from "./api.js";
 import {appendElement} from "./markers.js";

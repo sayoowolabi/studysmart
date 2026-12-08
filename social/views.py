@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """Sign-up, login with a limit on failed attempts, and the account page where users can delete their account."""
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required

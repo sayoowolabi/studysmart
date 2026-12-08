@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /* The friends page. Usernames are inserted with textContent, never as HTML. */
 
 const app = document.getElementById("friends-app");

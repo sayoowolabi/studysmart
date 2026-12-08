@@ -1,4 +1,4 @@
-# AI assistance: this file was written with Claude.
+# AI assistance: this file was partly written with Claude.
 """Tests for user accounts: sign-up, login and logout, the failed-login limit, and deleting an account."""
 from django.contrib.auth import get_user_model
 from django.core.cache import cache

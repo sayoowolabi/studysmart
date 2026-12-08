@@ -1,4 +1,4 @@
-/* AI assistance: this file was written with Claude. */
+/* AI assistance: this file was partly written with Claude. */
 /*
  * The search and results panel.
  * On tablets and desktops it floats over the left of the map.
