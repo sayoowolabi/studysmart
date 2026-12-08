@@ -291,7 +291,7 @@ async function run() {
     check("friends do not get your exact spot unless you tick it",
         aShared.members.find((person) => person.username === a.username).location === null);
 
-    // 3. B shares without the exact spot. The page picks it up on its own within 20 s.
+    // 3. B shares without the exact spot. The page picks it up on its own within 5 s.
     await b.api(`/api/sessions/${sessionId}/location/`, "POST", B_SPOT);
     const refreshed = await waitFor(statusStartsWith("Meet at"), 25000);
     check("the page refreshes by itself and shows the suggestion", refreshed, await status());

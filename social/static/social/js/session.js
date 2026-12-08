@@ -10,7 +10,7 @@ import {initSheet, expandSheet, collapseSheet, mapPadding} from "../../spaces/js
 import {formatTrip} from "../../spaces/js/markers.js";
 import {api, timeLeft} from "./session-api.js";
 
-const REFRESH_MS = 20000; // How often the page asks for changes while it is visible.
+const REFRESH_MS = 5000; // How often the page asks for changes while it is visible.
 const DUBLIN_CENTRE = [53.3498, -6.2603];
 const GEOLOCATION_OPTIONS = {enableHighAccuracy: true, timeout: 15000, maximumAge: 30000};
 const GEOLOCATION_ERRORS = {
@@ -68,7 +68,7 @@ async function refresh() {
     scheduleRefresh();
 }
 
-/* Refreshes every 20 seconds, but only while the tab is visible. */
+/* Refreshes every 5 seconds, but only while the tab is visible. */
 function scheduleRefresh() {
     clearTimeout(state.timer);
     if (!state.ended && !document.hidden) {
